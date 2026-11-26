@@ -3,761 +3,224 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FlowsBiz | מערכת ניהול ואוטומציה שעושה סדר בעסק</title>
-  <meta name="description" content="FlowsBiz בונה לעסקים מערכת אחת שמרכזת פניות, לקוחות, משימות ותהליכי WhatsApp במקום אחד מסודר." />
+  <title>FlowsBiz | אתרי מכירה, מערכות CRM, מערכות לימוד וקמפיינים ב-WhatsApp</title>
+  <meta name="description" content="FlowsBiz בונה לעסקים ולארגונים אתרי מכירה, מערכות CRM, מערכות לימוד ומערכת קמפיינים ופרסום ב-WhatsApp, לפי דרך העבודה שלהם." />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;900&family=Outfit:wght@500;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #f4f8fb;
-      --paper: #ffffff;
-      --panel: rgba(255, 255, 255, .88);
-      --panel-strong: #ffffff;
-      --line: rgba(15, 23, 42, .11);
-      --line-strong: rgba(14, 165, 137, .48);
-      --text: #142033;
-      --muted: #53677d;
-      --soft: #74869a;
-      --green: #0ea589;
-      --green-deep: #087967;
-      --indigo: #4f67d8;
-      --violet: #7c5ccf;
-      --sky: #0ea5e9;
-      --amber: #f59e0b;
-      --danger: #fb7185;
-      --radius: 14px;
-      --radius-sm: 8px;
-      --shadow: 0 24px 70px rgba(30, 64, 101, .14);
+      --bg: #f4f8fb; --line: rgba(15, 23, 42, .11); --line-strong: rgba(14, 165, 137, .48);
+      --text: #142033; --muted: #53677d; --soft: #74869a;
+      --green: #0ea589; --green-deep: #087967; --indigo: #4f67d8; --violet: #7c5ccf; --sky: #0ea5e9; --amber: #f59e0b; --danger: #fb7185; --red: #ef4444;
+      --radius: 14px; --radius-sm: 8px; --shadow: 0 24px 70px rgba(30, 64, 101, .14);
       --wrap: min(1180px, calc(100% - 40px));
     }
-
     * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-    body {
-      margin: 0;
-      font-family: "Heebo", "Segoe UI", Arial, sans-serif;
-      color: var(--text);
-      background:
-        radial-gradient(circle at 84% 3%, rgba(14, 165, 137, .18), transparent 29rem),
-        radial-gradient(circle at 8% 22%, rgba(79, 103, 216, .14), transparent 30rem),
-        linear-gradient(180deg, #fbfdff 0%, var(--bg) 45%, #eef6f8 100%);
-      letter-spacing: 0;
-      overflow-x: hidden;
-    }
-
+    html { scroll-behavior: smooth; scroll-padding-top: 86px; }
+    body { margin: 0; font-family: "Heebo", "Segoe UI", Arial, sans-serif; color: var(--text);
+      background: radial-gradient(circle at 84% 3%, rgba(14,165,137,.18), transparent 29rem), radial-gradient(circle at 8% 22%, rgba(79,103,216,.14), transparent 30rem), linear-gradient(180deg, #fbfdff 0%, var(--bg) 45%, #eef6f8 100%);
+      overflow-x: clip; }
     a { color: inherit; }
+    button { font-family: inherit; }
+    :focus-visible { outline: 3px solid var(--indigo); outline-offset: 2px; }
     .wrap { width: var(--wrap); margin: 0 auto; }
 
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      border-bottom: 1px solid var(--line);
-      background: rgba(255, 255, 255, .78);
-      backdrop-filter: blur(18px);
-    }
+    /* כל שירות מקבל גוון מתוך צבעי האתר */
+    [data-tone="store"] { --tone: var(--green); --tone-deep: var(--green-deep); --tint: rgba(14,165,137,.11); }
+    [data-tone="crm"] { --tone: var(--indigo); --tone-deep: #3b50b3; --tint: rgba(79,103,216,.11); }
+    [data-tone="learn"] { --tone: var(--violet); --tone-deep: #5f42a8; --tint: rgba(124,92,207,.12); }
+    [data-tone="wa"] { --tone: var(--sky); --tone-deep: #0369a1; --tint: rgba(14,165,233,.11); }
 
-    .nav {
-      min-height: 72px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 24px;
-    }
-
-    .brand {
-      font-family: "Outfit", "Heebo", sans-serif;
-      font-size: 1.7rem;
-      font-weight: 800;
-      text-decoration: none;
-      line-height: 1;
-    }
-
+    header { position: sticky; top: 0; z-index: 20; border-bottom: 1px solid var(--line); background: rgba(255,255,255,.82); backdrop-filter: blur(18px); }
+    .nav { min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+    .brand { font-family: "Outfit", "Heebo", sans-serif; font-size: 1.7rem; font-weight: 800; text-decoration: none; line-height: 1; direction: ltr; }
     .brand span { color: var(--green); }
     nav { display: flex; align-items: center; gap: 25px; color: var(--muted); font-size: .95rem; }
     nav a { text-decoration: none; font-weight: 600; }
     nav a:hover { color: var(--green); }
-
-    .nav-cta,
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 44px;
-      padding: 11px 18px;
-      border-radius: var(--radius-sm);
-      text-decoration: none;
-      font-weight: 800;
-      border: 1px solid transparent;
-      cursor: pointer;
-      transition: transform .2s ease, border-color .2s ease, background .2s ease, box-shadow .2s ease;
-    }
-
-    .nav-cta { color: var(--green); border-color: rgba(16, 185, 129, .55); background: rgba(16, 185, 129, .09); }
-    .btn-primary { color: #fff; background: linear-gradient(135deg, var(--green), #13b98f); box-shadow: 0 14px 34px rgba(14, 165, 137, .25); }
-    .btn-secondary { color: var(--text); border-color: var(--line); background: rgba(255, 255, 255, .72); }
+    .nav-cta, .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 11px 18px; border-radius: var(--radius-sm); text-decoration: none; font-weight: 800; border: 1px solid transparent; transition: transform .2s ease, border-color .2s ease, background .2s ease; }
+    .nav-cta { white-space: nowrap; color: var(--green-deep);border-color: rgba(16,185,129,.55); background: rgba(16,185,129,.09); }
+    .btn-primary { color: #fff; background: linear-gradient(135deg, var(--green), #13b98f); box-shadow: 0 14px 34px rgba(14,165,137,.25); }
+    .btn-secondary { border-color: var(--line); background: rgba(255,255,255,.72); }
     .btn:hover, .nav-cta:hover { transform: translateY(-2px); border-color: var(--green); }
 
-    .hero { padding: clamp(58px, 8vw, 100px) 0 68px; }
-    .hero-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1.03fr) minmax(380px, .97fr);
-      gap: clamp(34px, 6vw, 70px);
-      align-items: center;
-    }
-
-    .hero h1 {
-      margin: 0 0 20px;
-      font-size: clamp(2rem, 3.7vw, 3.15rem);
-      line-height: 1.08;
-      font-weight: 900;
-      max-width: 780px;
-    }
-
-    .hero h1 span {
-      background: linear-gradient(135deg, var(--green-deep) 15%, var(--indigo) 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    .intro {
-      margin: 0 0 30px;
-      max-width: 710px;
-      color: var(--muted);
-      font-size: 1.08rem;
-      line-height: 1.76;
-    }
-
-    .actions { display: flex; gap: 13px; flex-wrap: wrap; margin-bottom: 24px; }
+    .hero { padding: clamp(44px, 6vw, 84px) 0 56px; }
+    .hero-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: clamp(30px, 5vw, 60px); align-items: center; }
+    .hero h1 { margin: 0 0 20px; font-size: clamp(2.1rem, 4vw, 3.4rem); line-height: 1.1; font-weight: 900; text-wrap: balance; }
+    .hero h1 span { background: linear-gradient(135deg, var(--green-deep) 10%, var(--indigo) 90%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+    .intro { margin: 0 0 28px; color: var(--muted); font-size: 1.1rem; line-height: 1.75; max-width: 600px; }
+    .actions { display: flex; gap: 13px; flex-wrap: wrap; margin-bottom: 22px; }
     .trust-line { display: flex; align-items: center; gap: 10px; color: var(--soft); font-size: .95rem; margin: 0; }
     .trust-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); box-shadow: 0 0 18px var(--green); flex: 0 0 auto; }
 
-    .console-card {
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      background: var(--panel);
-      box-shadow: var(--shadow);
-      overflow: hidden;
-      backdrop-filter: blur(16px);
-    }
-
-    .console-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 15px 18px;
-      border-bottom: 1px solid var(--line);
-      background: rgba(244, 248, 251, .86);
-    }
-
+    .console-card { border: 1px solid var(--line); border-radius: 18px; background: rgba(255,255,255,.9); box-shadow: var(--shadow); overflow: hidden; min-width: 0; }
+    .console-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 18px; border-bottom: 1px solid var(--line); background: rgba(244,248,251,.86); }
     .dots { display: flex; gap: 7px; direction: ltr; }
     .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--danger); }
-    .dot:nth-child(2) { background: var(--amber); }
-    .dot:nth-child(3) { background: var(--green); }
-    .live { color: var(--green); font-size: .78rem; font-weight: 800; border: 1px solid rgba(16, 185, 129, .28); border-radius: 999px; padding: 5px 10px; background: rgba(16, 185, 129, .08); }
+    .dot:nth-child(2) { background: var(--amber); } .dot:nth-child(3) { background: var(--green); }
+    .demo-note { color: var(--soft); font-size: .76rem; font-weight: 700; }
+    .hero-tabs { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; padding: 12px; border-bottom: 1px solid var(--line); }
+    .hero-tab { border: 1px solid var(--line); background: #fff; color: var(--muted); border-radius: 999px; padding: 8px 6px; font-weight: 800; font-size: .84rem; cursor: pointer; }
+    .hero-tab[aria-pressed="true"] { background: var(--tone); border-color: var(--tone); color: #fff; }
+    .hero-stage { display: grid; padding: 18px; }
+    .hero-panel { grid-area: 1 / 1; visibility: hidden; opacity: 0; transform: translateY(8px); transition: opacity .35s ease, transform .35s ease; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+    .hero-panel.is-on { visibility: visible; opacity: 1; transform: none; }
 
-    .pipeline {
-      display: grid;
-      grid-template-columns: 1fr auto 1fr auto 1fr;
-      align-items: center;
-      gap: 10px;
-      padding: 22px 24px 28px;
-      border-bottom: 1px solid var(--line);
-    }
-
-    .node {
-      min-height: 82px;
-      border: 1px solid var(--line);
-      border-radius: 13px;
-      background: linear-gradient(180deg, #ffffff, #f7fbfd);
-      display: grid;
-      place-items: center;
-      text-align: center;
-      padding: 11px;
-    }
-
-    .node strong { display: block; font-size: .92rem; }
-    .node span { color: var(--soft); font-size: .76rem; }
-    .node.active { border-color: var(--green); box-shadow: inset 0 0 0 1px rgba(16, 185, 129, .18), 0 0 24px rgba(16, 185, 129, .11); }
-    .arrow { height: 2px; min-width: 38px; background: linear-gradient(90deg, transparent, var(--green)); position: relative; }
-    .arrow::after { content: ""; position: absolute; left: 0; top: -4px; width: 10px; height: 10px; border-left: 2px solid var(--green); border-top: 2px solid var(--green); transform: rotate(-45deg); }
-
-    .sim-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      min-height: 250px;
-      border-bottom: 1px solid var(--line);
-    }
-
-    .pane { padding: 18px; background: rgba(247, 250, 252, .72); }
-    .pane + .pane { border-right: 1px solid var(--line); }
-    .pane-title { display: flex; justify-content: space-between; color: var(--soft); font-size: .78rem; font-weight: 800; margin-bottom: 12px; }
-    .pane-title span { color: var(--green); }
-
-    .bubble {
-      max-width: 88%;
-      margin-bottom: 10px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--line);
-      background: #ffffff;
-      color: var(--text);
-      font-size: .86rem;
-      line-height: 1.45;
-    }
-
-    .bubble.out { margin-right: auto; border-color: rgba(14, 165, 137, .28); background: #e8fbf5; }
-    .row {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 10px;
-      padding: 10px 0;
-      border-bottom: 1px solid rgba(15, 23, 42, .07);
-      font-size: .86rem;
-    }
-    .tag { border-radius: 999px; padding: 3px 8px; font-size: .72rem; font-weight: 800; color: var(--green); background: rgba(16, 185, 129, .1); border: 1px solid rgba(16, 185, 129, .25); }
-
-    .sim-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; padding: 16px; background: rgba(244, 248, 251, .86); }
-    .sim-btn { border: 1px solid var(--line); color: var(--text); background: #fff; border-radius: 999px; padding: 8px 14px; font-family: inherit; font-weight: 700; cursor: pointer; }
-    .sim-btn:hover { border-color: var(--green); background: rgba(16, 185, 129, .1); }
+    /* רכיבי הדמיה */
+    .mk-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 15px; border: 1px solid var(--line); border-radius: 14px; background: #fff; font-weight: 900; }
+    .mk-head span { color: var(--tone-deep); background: var(--tint); border-radius: 999px; padding: 4px 11px; font-size: .76rem; white-space: nowrap; }
+    .shop-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+    .product { border: 1px solid var(--line); border-radius: 13px; background: #fff; padding: 9px; }
+    .product i { display: block; height: 74px; border-radius: 9px; background: linear-gradient(135deg, rgba(14,165,137,.28), rgba(79,103,216,.22)); margin-bottom: 8px; }
+    .product:nth-child(2) i { background: linear-gradient(135deg, rgba(124,92,207,.28), rgba(14,165,233,.2)); }
+    .product:nth-child(3) i { background: linear-gradient(135deg, rgba(245,158,11,.3), rgba(251,113,133,.2)); }
+    .product b { display: block; font-size: .84rem; } .product small { color: var(--soft); }
+    .bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 13px; padding: 11px 14px; background: var(--tint); font-weight: 800; font-size: .88rem; }
+    .bar em { font-style: normal; color: #fff; background: var(--tone); border-radius: 8px; padding: 6px 13px; white-space: nowrap; }
+    .table { border: 1px solid var(--line); border-radius: 14px; background: #fff; overflow: hidden; }
+    .tr { display: grid; grid-template-columns: 1.1fr 1fr auto; gap: 10px; align-items: center; padding: 11px 14px; border-bottom: 1px solid rgba(15,23,42,.07); font-size: .86rem; }
+    .tr:last-child { border-bottom: 0; }
+    .tr.th { color: var(--soft); font-weight: 900; background: #f8fbfd; font-size: .76rem; }
+    .pill { justify-self: end; border-radius: 999px; padding: 3px 10px; font-size: .74rem; font-weight: 900; color: var(--tone-deep); background: var(--tint); white-space: nowrap; }
+    .stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+    .stat { border: 1px solid var(--line); border-radius: 13px; background: #fff; padding: 11px 13px; }
+    .stat strong { display: block; color: var(--tone-deep); font-size: 1.3rem; font-weight: 900; }
+    .stat span { color: var(--soft); font-size: .77rem; }
+    .quiz { border: 1px solid var(--line); border-top: 4px solid var(--tone); border-radius: 14px; background: #fff; padding: 15px; }
+    .quiz-meta { display: flex; justify-content: space-between; color: var(--soft); font-size: .78rem; font-weight: 800; }
+    .quiz p { margin: 9px 0 11px; font-weight: 900; }
+    .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .answer { border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; font-size: .87rem; }
+    .answer.right { border-color: var(--green); background: #e8fbf5; font-weight: 800; }
+    .progress { height: 8px; border-radius: 999px; background: #e5edf2; overflow: hidden; }
+    .progress span { display: block; height: 100%; background: linear-gradient(90deg, var(--tone), var(--indigo)); }
+    .chat { border: 1px solid var(--line); border-radius: 16px; background: #fff; padding: 14px; display: grid; gap: 9px; }
+    .bubble { max-width: 84%; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--line); background: #f8fbfd; font-size: .87rem; line-height: 1.45; justify-self: start; }
+    .bubble.out { justify-self: end; background: #e8fbf5; border-color: rgba(14,165,137,.28); }
+    .bubble.choice { justify-self: start; color: var(--tone-deep); font-weight: 900; background: #fff; border-color: var(--tone); }
 
     section { position: relative; }
-    .section { padding: 88px 0; border-top: 1px solid var(--line); }
-    .section-head { max-width: 880px; margin-bottom: 38px; }
-    .section-head h2 { margin: 0 0 13px; font-size: clamp(1.75rem, 2.7vw, 2.35rem); line-height: 1.18; }
-    .section-head p { margin: 0; color: var(--muted); font-size: 1.02rem; line-height: 1.72; }
+    .section { padding: 82px 0; border-top: 1px solid var(--line); }
+    .section-head { max-width: 800px; margin-bottom: 34px; }
+    .section-head h2 { margin: 0 0 12px; font-size: clamp(1.8rem, 3vw, 2.5rem); line-height: 1.18; text-wrap: balance; }
+    .section-head p { margin: 0; color: var(--muted); font-size: 1.04rem; line-height: 1.72; }
 
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
-    .card {
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      background: rgba(255, 255, 255, .82);
-      padding: 24px;
-      min-height: 210px;
-      transition: border-color .2s ease, transform .2s ease, background .2s ease;
-    }
-    .card:hover { transform: translateY(-3px); border-color: var(--line-strong); background: #fff; box-shadow: 0 18px 45px rgba(30, 64, 101, .09); }
-    .icon { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; margin-bottom: 18px; background: linear-gradient(135deg, rgba(16,185,129,.16), rgba(99,102,241,.16)); border: 1px solid var(--line); font-size: 1.25rem; }
-    .card h3 { margin: 0 0 10px; font-size: 1.18rem; line-height: 1.35; }
-    .card p { margin: 0; color: var(--muted); line-height: 1.68; font-size: .94rem; }
+    .service-strip { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; padding-bottom: 66px; }
+    .service-link { text-decoration: none; border: 1px solid var(--line); border-top: 4px solid var(--tone); border-radius: var(--radius); background: rgba(255,255,255,.88); padding: 20px; transition: transform .2s ease, box-shadow .2s ease; }
+    .service-link:hover { transform: translateY(-4px); box-shadow: 0 18px 45px rgba(30,64,101,.11); }
+    .service-link strong { display: block; font-size: 1.15rem; margin-bottom: 6px; }
+    .service-link span { display: block; color: var(--muted); font-size: .92rem; line-height: 1.55; }
+    .service-link b { display: inline-block; margin-top: 13px; color: var(--tone-deep); font-size: .86rem; }
 
+    .scrolly { display: grid; grid-template-columns: minmax(0,.92fr) minmax(0,1.08fr); gap: clamp(30px, 5vw, 62px); align-items: start; }
+    .step { min-height: 76vh; display: flex; flex-direction: column; justify-content: center; padding: 36px 0; opacity: .4; transition: opacity .35s ease; }
+    .step.active { opacity: 1; }
+    .step-badge { align-self: flex-start; color: var(--tone-deep); background: var(--tint); border-radius: 999px; padding: 5px 13px; font-weight: 900; font-size: .83rem; margin-bottom: 14px; }
+    .step h3 { margin: 0 0 13px; font-size: clamp(1.65rem, 2.6vw, 2.2rem); line-height: 1.2; text-wrap: balance; }
+    .step > p { margin: 0 0 18px; color: var(--muted); font-size: 1.03rem; line-height: 1.74; }
+    .checks { list-style: none; margin: 0 0 22px; padding: 0; display: grid; gap: 10px; }
+    .checks li { position: relative; padding-right: 28px; line-height: 1.55; }
+    .checks li::before { content: ""; position: absolute; right: 3px; top: .4em; width: 11px; height: 6px; border-right: 2.5px solid var(--tone); border-bottom: 2.5px solid var(--tone); transform: rotate(45deg); }
+    .step-link { align-self: flex-start; font-weight: 900; color: var(--tone-deep); text-decoration: none; border-bottom: 2px solid var(--tone); padding-bottom: 2px; }
+    .step-inline { display: none; }
+    .stage-col { position: sticky; top: 102px; align-self: start; }
+    .stage { display: grid; border: 1px solid var(--line); border-radius: 22px; background: rgba(255,255,255,.88); box-shadow: var(--shadow); padding: 22px; }
+    .view { grid-area: 1 / 1; display: flex; flex-direction: column; gap: 13px; visibility: hidden; opacity: 0; transform: translateY(14px) scale(.97); transition: opacity .4s ease, transform .4s ease, visibility .4s; min-width: 0; }
+    .view.active { visibility: visible; opacity: 1; transform: none; }
+    .view-note { margin-top: auto; border: 1px solid var(--line); border-radius: 14px; padding: 13px 15px; background: var(--tint); color: var(--muted); font-weight: 800; font-size: .88rem; line-height: 1.55; }
 
-    .solution-picker {
-      display: grid;
-      grid-template-columns: .82fr 1.18fr;
-      gap: 18px;
-      align-items: stretch;
-      margin-bottom: 26px;
-    }
+    .ba-section { background: radial-gradient(circle at 12% 20%, rgba(79,103,216,.1), transparent 24rem), radial-gradient(circle at 88% 72%, rgba(14,165,137,.12), transparent 24rem); }
+    .ba-services { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 28px; }
+    .ba-service { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 11px 20px; font-weight: 900; color: var(--muted); cursor: pointer; }
+    .ba-service[aria-pressed="true"] { background: var(--tone); border-color: var(--tone); color: #fff; }
+    .ba-shell { display: grid; grid-template-columns: minmax(250px,.72fr) minmax(0,1.28fr); gap: clamp(26px, 4vw, 54px); align-items: start; }
+    .ba-control { position: sticky; top: 104px; border: 1px solid var(--line); border-radius: 20px; background: rgba(255,255,255,.93); box-shadow: var(--shadow); overflow: hidden; }
+    .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; padding: 16px; }
+    .mode-btn { border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--muted); font-weight: 900; padding: 12px; cursor: pointer; }
+    .mode-btn[data-mode="before"][aria-pressed="true"] { color: #fff; background: var(--red); border-color: var(--red); }
+    .mode-btn[data-mode="after"][aria-pressed="true"] { color: #fff; background: var(--green); border-color: var(--green); }
+    .ba-summary { border-top: 1px solid var(--line); padding: 17px 20px 20px; }
+    .ba-summary small { display: block; color: var(--soft); font-weight: 900; margin-bottom: 6px; }
+    .ba-summary p { margin: 0; color: var(--muted); line-height: 1.65; }
+    .timeline { position: relative; --state: var(--red); --halo: rgba(239,68,68,.09); }
+    .timeline.after { --state: var(--green); --halo: rgba(14,165,137,.12); }
+    .timeline::before { content: ""; position: absolute; top: 10px; bottom: 24px; right: 22px; width: 2px; background: rgba(15,23,42,.12); }
+    .t-item { position: relative; padding-right: 58px; margin-bottom: 16px; }
+    .t-item::before { content: ""; position: absolute; top: 20px; right: 11px; width: 24px; height: 24px; border-radius: 50%; border: 3px solid var(--state); background: #fff; box-shadow: 0 0 0 6px var(--halo); transition: border-color .3s ease; }
+    .t-card { border: 1px solid var(--line); border-right: 4px solid var(--state); border-radius: 16px; background: rgba(255,255,255,.93); box-shadow: 0 14px 36px rgba(30,64,101,.07); padding: 17px 20px; transition: border-color .3s ease; }
+    .t-card h3 { margin: 0 0 7px; font-size: 1.05rem; }
+    .t-card p { margin: 0; color: var(--muted); line-height: 1.7; animation: fade .3s ease both; }
+    @keyframes fade { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
 
-    .solution-tabs {
-      display: grid;
-      gap: 10px;
-    }
+    .audience-fit { background: linear-gradient(180deg, rgba(255,255,255,.42), rgba(232,246,248,.72)); }
+    .audience-board { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; }
+    .a-card { position: relative; border: 1px solid var(--line); border-radius: 18px; background: rgba(255,255,255,.88); padding: 22px; overflow: hidden; transition: transform .2s ease, box-shadow .2s ease; }
+    .a-card:hover { transform: translateY(-4px); box-shadow: 0 18px 48px rgba(30,64,101,.1); }
+    .a-card::before { content: ""; position: absolute; inset: auto -30px -42px auto; width: 120px; height: 120px; border-radius: 50%; background: rgba(14,165,137,.1); }
+    .a-card h3 { margin: 0 0 9px; font-size: 1.12rem; }
+    .a-card p { position: relative; margin: 0 0 16px; color: var(--muted); line-height: 1.62; font-size: .94rem; }
+    .chips { position: relative; display: flex; flex-wrap: wrap; gap: 7px; }
+    .chip { border-radius: 999px; padding: 4px 11px; font-size: .76rem; font-weight: 900; color: var(--tone-deep); background: var(--tint); }
 
-    .solution-tab {
-      width: 100%;
-      text-align: right;
-      border: 1px solid var(--line);
-      border-radius: var(--radius-sm);
-      background: rgba(255, 255, 255, .72);
-      padding: 14px 16px;
-      color: var(--text);
-      font-family: inherit;
-      cursor: pointer;
-      transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease, background .2s ease;
-    }
+    .process { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; padding: 0; margin: 0; list-style: none; counter-reset: p; }
+    .process li { counter-increment: p; border-top: 3px solid var(--green); background: rgba(255,255,255,.82); border-radius: 0 0 var(--radius) var(--radius); padding: 18px 18px 20px; }
+    .process li::before { content: counter(p, decimal-leading-zero); font-family: "Outfit", sans-serif; font-weight: 800; font-size: 1.5rem; color: var(--green-deep); }
+    .process h3 { margin: 6px 0 7px; font-size: 1.07rem; }
+    .process p { margin: 0; color: var(--muted); line-height: 1.65; font-size: .93rem; }
 
-    .solution-tab strong { display: block; font-size: 1rem; margin-bottom: 3px; }
-    .solution-tab span { display: block; color: var(--muted); font-size: .86rem; line-height: 1.45; }
-    .solution-tab.active { border-color: var(--green); background: #fff; box-shadow: 0 14px 34px rgba(14, 165, 137, .12); transform: translateX(-3px); }
+    /* אוטומציות: אזור משני וקומפקטי */
+    .auto-section { padding: 52px 0; }
+    .auto-box { display: grid; grid-template-columns: minmax(0,.8fr) minmax(0,1.2fr); gap: 32px; align-items: center; border: 1px dashed var(--line-strong); border-radius: 18px; padding: 26px 28px; background: rgba(255,255,255,.6); }
+    .auto-box h2 { margin: 0 0 8px; font-size: 1.35rem; }
+    .auto-box p { margin: 0; color: var(--muted); line-height: 1.65; font-size: .95rem; }
+    .auto-flows { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
+    .auto-flows li { display: grid; grid-template-columns: 1fr 34px 1.25fr; gap: 9px; align-items: center; font-size: .88rem; }
+    .auto-flows span { border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: 9px 12px; font-weight: 700; }
+    .auto-flows i { height: 2px; background: linear-gradient(90deg, var(--indigo), var(--green)); position: relative; }
+    .auto-flows i::after { content: ""; position: absolute; left: 0; top: -3px; width: 8px; height: 8px; border-left: 2px solid var(--indigo); border-top: 2px solid var(--indigo); transform: rotate(-45deg); }
 
-    .solution-preview {
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      background: #fff;
-      box-shadow: var(--shadow);
-      overflow: hidden;
-    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .card { border: 1px solid var(--line); border-radius: var(--radius); background: rgba(255,255,255,.84); padding: 24px; }
+    .card h3 { margin: 0 0 9px; font-size: 1.18rem; }
+    .card p { margin: 0; color: var(--muted); line-height: 1.68; }
 
-    .preview-bar {
-      display: flex;
-      justify-content: space-between;
-      gap: 14px;
-      padding: 14px 18px;
-      border-bottom: 1px solid var(--line);
-      background: linear-gradient(90deg, rgba(14, 165, 137, .08), rgba(79, 103, 216, .08));
-      color: var(--muted);
-      font-weight: 800;
-      font-size: .84rem;
-    }
-
-    .preview-body { padding: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-    .preview-main { grid-column: 1 / -1; border: 1px solid var(--line); border-radius: 13px; padding: 18px; background: #f8fbfd; }
-    .preview-main h3 { margin: 0 0 8px; font-size: 1.26rem; }
-    .preview-main p { margin: 0; color: var(--muted); line-height: 1.65; }
-    .preview-stat { border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: #fff; }
-    .preview-stat strong { display: block; color: var(--indigo); font-family: "Outfit", sans-serif; font-size: 1.55rem; }
-    .preview-stat span { color: var(--soft); font-size: .82rem; }
-
-    .screen-box { cursor: pointer; transition: border-color .2s ease, transform .2s ease, background .2s ease; }
-    .screen-box:hover, .screen-box.active { border-color: var(--green); transform: translateY(-2px); background: #fff; }
-    .inspector {
-      border-top: 1px solid var(--line);
-      padding: 16px 18px;
-      background: linear-gradient(135deg, rgba(14, 165, 137, .08), rgba(79, 103, 216, .08));
-    }
-    .inspector strong { display: block; margin-bottom: 5px; }
-    .inspector span { display: block; color: var(--muted); line-height: 1.55; font-size: .9rem; }
-
-    .scrolly-shell {
-      display: grid;
-      grid-template-columns: minmax(0, .92fr) minmax(420px, 1.08fr);
-      gap: clamp(34px, 6vw, 68px);
-      align-items: start;
-      margin-top: 42px;
-    }
-
-    .scrolly-copy { display: grid; gap: 0; }
-
-    .scroll-step {
-      min-height: 64vh;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      padding: 38px 0;
-      opacity: .38;
-      transform: translateY(10px);
-      transition: opacity .35s ease, transform .35s ease;
-    }
-
-    .scroll-step.active-step { opacity: 1; transform: translateY(0); }
-
-    .step-badge {
-      color: var(--green);
-      font-family: "Outfit", sans-serif;
-      font-weight: 800;
-      font-size: .82rem;
-      letter-spacing: .4px;
-      margin-bottom: 12px;
-    }
-
-    .scroll-step h3 { margin: 0 0 14px; font-size: clamp(1.75rem, 2.8vw, 2.28rem); line-height: 1.18; }
-    .scroll-step p { margin: 0; color: var(--muted); font-size: 1.02rem; line-height: 1.74; }
-
-    .visual-column { position: sticky; top: 104px; min-height: 540px; }
-
-    .visual-frame {
-      position: relative;
-      min-height: 540px;
-      border: 1px solid var(--line);
-      border-radius: 22px;
-      background: rgba(255,255,255,.86);
-      box-shadow: var(--shadow);
-      overflow: hidden;
-    }
-
-    .visual-frame::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background:
-        radial-gradient(circle at 18% 14%, rgba(79, 103, 216, .12), transparent 17rem),
-        radial-gradient(circle at 82% 80%, rgba(14, 165, 137, .12), transparent 18rem);
-      pointer-events: none;
-    }
-
-    .mockup-view {
-      position: absolute;
-      inset: 22px;
-      opacity: 0;
-      transform: scale(.965) translateY(12px);
-      pointer-events: none;
-      transition: opacity .42s cubic-bezier(.16, 1, .3, 1), transform .42s cubic-bezier(.16, 1, .3, 1);
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .mockup-view.active-view { opacity: 1; transform: scale(1) translateY(0); pointer-events: auto; }
-
-    .mockup-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      padding: 14px 16px;
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      background: #fff;
-      font-weight: 900;
-    }
-
-    .mockup-header span { color: var(--soft); font-size: .82rem; font-weight: 800; }
-
-    .crm-mini-table { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: #fff; }
-    .crm-mini-row { display: grid; grid-template-columns: 1.2fr .9fr auto; gap: 12px; align-items: center; padding: 14px 16px; border-bottom: 1px solid rgba(15, 23, 42, .07); font-size: .9rem; }
-    .crm-mini-row:last-child { border-bottom: 0; }
-    .crm-mini-row.header { color: var(--soft); font-weight: 900; background: #f8fbfd; font-size: .78rem; }
-    .status-pill { display: inline-flex; justify-content: center; border-radius: 999px; padding: 4px 9px; color: var(--green-deep); background: #e8fbf5; border: 1px solid rgba(14,165,137,.22); font-size: .74rem; font-weight: 900; white-space: nowrap; }
-
-    .mockup-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-    .mockup-stat { border: 1px solid var(--line); border-radius: 14px; background: #fff; padding: 14px; }
-    .mockup-stat strong { display: block; font-family: "Outfit", sans-serif; color: var(--indigo); font-size: 1.45rem; }
-    .mockup-stat span { color: var(--soft); font-size: .78rem; }
-
-    .automation-map { display: grid; gap: 16px; padding: 22px; border: 1px solid var(--line); border-radius: 18px; background: #fff; }
-    .automation-row { display: grid; grid-template-columns: 1fr 44px 1fr; align-items: center; gap: 12px; }
-    .auto-node { min-height: 78px; border: 1px solid var(--line); border-radius: 16px; background: #f8fbfd; display: grid; place-items: center; text-align: center; padding: 12px; font-weight: 900; }
-    .auto-node span { display: block; color: var(--soft); font-size: .78rem; font-weight: 800; margin-top: 3px; }
-    .auto-line { height: 2px; background: linear-gradient(90deg, var(--green), var(--indigo)); position: relative; }
-    .auto-line::after { content: ""; position: absolute; left: 0; top: -4px; width: 10px; height: 10px; border-left: 2px solid var(--indigo); border-top: 2px solid var(--indigo); transform: rotate(-45deg); }
-    .automation-log { border: 1px solid var(--line); border-radius: 14px; background: #f8fbfd; padding: 14px; display: grid; gap: 8px; color: var(--muted); font-size: .86rem; }
-
-    .chat-phone { max-width: 340px; width: 100%; margin: 0 auto; border: 1px solid var(--line); border-radius: 26px; background: #fff; padding: 16px; box-shadow: 0 18px 50px rgba(30, 64, 101, .12); }
-    .phone-top { display: flex; justify-content: space-between; color: var(--soft); font-size: .78rem; font-weight: 900; margin-bottom: 14px; }
-    .chat-stack { display: grid; gap: 10px; }
-    .phone-bubble { border: 1px solid var(--line); border-radius: 13px; padding: 10px 12px; background: #f8fbfd; font-size: .88rem; line-height: 1.45; }
-    .phone-bubble.sent { margin-right: auto; background: #e8fbf5; border-color: rgba(14,165,137,.24); }
-
-    .view-cta { margin-top: auto; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; background: linear-gradient(135deg, rgba(14,165,137,.1), rgba(79,103,216,.1)); color: var(--muted); font-weight: 800; font-size: .88rem; }
-    .split {
-      display: grid;
-      grid-template-columns: .9fr 1.1fr;
-      gap: 42px;
-      align-items: start;
-    }
-
-    .sticky-demo {
-      position: sticky;
-      top: 100px;
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      overflow: hidden;
-      background: var(--panel-strong);
-      box-shadow: var(--shadow);
-    }
-
-    .mini-head { padding: 14px 16px; border-bottom: 1px solid var(--line); color: var(--soft); font-size: .82rem; font-weight: 800; display: flex; justify-content: space-between; }
-    .screen { padding: 18px; min-height: 330px; }
-    .screen-box { border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 12px; background: #f8fbfd; }
-    .screen-box strong { display: block; margin-bottom: 5px; }
-    .screen-box span { color: var(--soft); font-size: .86rem; }
-
-    .steps { display: grid; gap: 14px; }
-    .step {
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      padding: 22px;
-      background: rgba(255,255,255,.78);
-    }
-    .step b { color: var(--green); font-family: "Outfit", sans-serif; font-size: 1.8rem; display: block; margin-bottom: 8px; }
-    .step h3 { margin: 0 0 8px; }
-    .step p { margin: 0; color: var(--muted); line-height: 1.7; }
-
-    .tag-grid { display: flex; flex-wrap: wrap; gap: 12px; }
-    .audience-tag { border: 1px solid var(--line); border-radius: 999px; padding: 11px 18px; color: var(--muted); background: linear-gradient(180deg, #ffffff, #f7fbfd); font-weight: 700; }
-    .audience-tag:hover { color: var(--green); border-color: var(--green); background: rgba(16, 185, 129, .08); }
-
-
-    .workday-section {
-      padding-top: 78px;
-      padding-bottom: 88px;
-    }
-
-    .workday-shell {
-      margin-top: 34px;
-      display: grid;
-      grid-template-columns: minmax(260px, .74fr) minmax(0, 1.26fr);
-      gap: clamp(28px, 5vw, 58px);
-      align-items: start;
-    }
-
-    .workday-control {
-      position: sticky;
-      top: 104px;
-      border: 1px solid var(--line);
-      border-radius: 20px;
-      background: rgba(255,255,255,.9);
-      box-shadow: var(--shadow);
-      overflow: hidden;
-    }
-
-    .workday-control-head {
-      padding: 18px 20px;
-      border-bottom: 1px solid var(--line);
-      background: linear-gradient(135deg, rgba(79,103,216,.1), rgba(14,165,137,.1));
-    }
-
-    .workday-control-head strong { display: block; font-size: 1.08rem; margin-bottom: 6px; }
-    .workday-control-head span { display: block; color: var(--muted); font-size: .9rem; line-height: 1.55; }
-
-    .mode-switch {
-      display: grid;
-      gap: 10px;
-      padding: 16px;
-    }
-
-    .mode-btn {
-      width: 100%;
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      background: #fff;
-      color: var(--muted);
-      font-family: inherit;
-      font-weight: 900;
-      padding: 12px 16px;
-      cursor: pointer;
-      transition: transform .2s ease, border-color .2s ease, background .2s ease, color .2s ease, box-shadow .2s ease;
-    }
-
-    .mode-btn:hover { transform: translateY(-1px); }
-    .mode-btn.active.before { color: #fff; background: #ef4444; border-color: #ef4444; box-shadow: 0 12px 28px rgba(239, 68, 68, .18); }
-    .mode-btn.active.after { color: #fff; background: var(--green); border-color: var(--green); box-shadow: 0 12px 28px rgba(14, 165, 137, .2); }
-
-    .workday-summary {
-      border-top: 1px solid var(--line);
-      padding: 16px 20px 18px;
-    }
-
-    .summary-label { color: var(--soft); font-size: .78rem; font-weight: 900; margin-bottom: 6px; }
-    .summary-text { color: var(--muted); line-height: 1.65; margin: 0; font-size: .93rem; }
-
-    .workday-timeline {
-      position: relative;
-      padding: 8px 0 4px;
-    }
-
-    .workday-timeline::before {
-      content: "";
-      position: absolute;
-      top: 8px;
-      bottom: 10px;
-      right: 22px;
-      width: 2px;
-      background: rgba(15, 23, 42, .12);
-    }
-
-    .workday-item {
-      position: relative;
-      padding-right: 58px;
-      margin-bottom: 18px;
-    }
-
-    .workday-dot {
-      position: absolute;
-      top: 20px;
-      right: 11px;
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      border: 3px solid #ef4444;
-      background: #fff;
-      box-shadow: 0 0 0 6px rgba(239, 68, 68, .08);
-      z-index: 1;
-      transition: border-color .3s ease, box-shadow .3s ease;
-    }
-
-    .workday-timeline.after-mode .workday-dot {
-      border-color: var(--green);
-      box-shadow: 0 0 0 6px rgba(14, 165, 137, .1);
-    }
-
-    .workday-card {
-      border: 1px solid var(--line);
-      border-right: 4px solid #ef4444;
-      border-radius: 16px;
-      background: rgba(255,255,255,.9);
-      box-shadow: 0 16px 40px rgba(30,64,101,.08);
-      padding: 18px 20px;
-      transition: border-color .3s ease, border-right-color .3s ease, transform .2s ease, box-shadow .2s ease;
-    }
-
-    .workday-card:hover { transform: translateY(-2px); box-shadow: 0 18px 46px rgba(30,64,101,.12); }
-    .workday-timeline.after-mode .workday-card { border-right-color: var(--green); }
-
-    .workday-card-head {
-      display: flex;
-      justify-content: space-between;
-      gap: 16px;
-      align-items: baseline;
-      margin-bottom: 10px;
-    }
-
-    .workday-title { font-weight: 900; font-size: 1.04rem; }
-    .workday-time { color: var(--soft); font-family: "Outfit", sans-serif; font-weight: 900; }
-    .state-text { display: none; color: var(--muted); line-height: 1.72; font-size: .96rem; animation: fadeWorkday .28s ease both; }
-    .state-text.visible { display: block; }
-
-    @keyframes fadeWorkday {
-      from { opacity: 0; transform: translateY(5px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .usecase-lab {
-      border-top: 1px solid var(--line);
-      background:
-        radial-gradient(circle at 12% 20%, rgba(79,103,216,.1), transparent 24rem),
-        radial-gradient(circle at 88% 72%, rgba(14,165,137,.12), transparent 24rem);
-    }
-
-    .usecase-shell {
-      display: grid;
-      grid-template-columns: minmax(260px, .8fr) minmax(0, 1.2fr);
-      gap: clamp(24px, 5vw, 56px);
-      align-items: stretch;
-      margin-top: 34px;
-    }
-
-    .usecase-menu { display: grid; gap: 10px; }
-    .usecase-btn {
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      background: rgba(255,255,255,.78);
-      text-align: right;
-      padding: 16px 18px;
-      font-family: inherit;
-      color: var(--text);
-      cursor: pointer;
-      transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease, background .2s ease;
-    }
-    .usecase-btn strong { display: block; font-size: 1rem; margin-bottom: 4px; }
-    .usecase-btn span { display: block; color: var(--muted); font-size: .86rem; line-height: 1.48; }
-    .usecase-btn.active { background: #fff; border-color: var(--green); box-shadow: 0 16px 38px rgba(14,165,137,.12); transform: translateX(-4px); }
-
-    .usecase-stage {
-      border: 1px solid var(--line);
-      border-radius: 24px;
-      background: rgba(255,255,255,.9);
-      box-shadow: var(--shadow);
-      overflow: hidden;
-      display: grid;
-      grid-template-rows: auto 1fr auto;
-      min-height: 430px;
-    }
-
-    .usecase-stage-head {
-      display: flex;
-      justify-content: space-between;
-      gap: 18px;
-      align-items: center;
-      padding: 18px 22px;
-      border-bottom: 1px solid var(--line);
-      background: linear-gradient(135deg, rgba(14,165,137,.1), rgba(79,103,216,.1));
-    }
-    .usecase-stage-head strong { font-size: 1.15rem; }
-    .usecase-stage-head span { color: var(--soft); font-weight: 900; font-size: .82rem; }
-
-    .flow-canvas {
-      padding: 24px;
-      display: grid;
-      gap: 14px;
-      align-content: center;
-    }
-
-    .flow-line {
-      display: grid;
-      grid-template-columns: 1fr 42px 1fr 42px 1fr;
-      gap: 10px;
-      align-items: center;
-    }
-    .flow-tile {
-      min-height: 96px;
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      background: #fff;
-      padding: 14px;
-      display: grid;
-      align-content: center;
-      box-shadow: 0 10px 25px rgba(30,64,101,.06);
-    }
-    .flow-tile small { color: var(--soft); font-weight: 900; margin-bottom: 5px; }
-    .flow-tile strong { font-size: .98rem; line-height: 1.35; }
-    .flow-arrow { height: 2px; background: linear-gradient(90deg, var(--green), var(--indigo)); position: relative; }
-    .flow-arrow::after { content:""; position:absolute; left:0; top:-4px; width:10px; height:10px; border-left:2px solid var(--indigo); border-top:2px solid var(--indigo); transform:rotate(-45deg); }
-
-    .usecase-result {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      padding: 0 24px 22px;
-    }
-    .result-box { border:1px solid var(--line); border-radius:14px; background:#f8fbfd; padding:13px; }
-    .result-box strong { display:block; color:var(--indigo); font-family:"Outfit",sans-serif; font-size:1.35rem; }
-    .result-box span { color:var(--soft); font-size:.78rem; font-weight:800; }
-
-    .audience-fit {
-      background: linear-gradient(180deg, rgba(255,255,255,.42), rgba(232,246,248,.72));
-    }
-    .audience-board {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 16px;
-      margin-top: 32px;
-    }
-    .audience-card {
-      position: relative;
-      min-height: 230px;
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      background: rgba(255,255,255,.86);
-      padding: 22px;
-      overflow: hidden;
-      transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
-    }
-    .audience-card:hover { transform: translateY(-4px); border-color: var(--line-strong); box-shadow: 0 18px 48px rgba(30,64,101,.1); }
-    .audience-card::before { content:""; position:absolute; inset:auto -30px -42px auto; width:120px; height:120px; border-radius:50%; background:rgba(14,165,137,.12); }
-    .fit-icon { width:44px; height:44px; border-radius:14px; display:grid; place-items:center; background:linear-gradient(135deg, rgba(14,165,137,.14), rgba(79,103,216,.14)); border:1px solid var(--line); margin-bottom:16px; font-weight:900; color:var(--green-deep); }
-    .audience-card h3 { margin:0 0 9px; font-size:1.12rem; }
-    .audience-card p { margin:0 0 16px; color:var(--muted); line-height:1.62; font-size:.93rem; }
-    .fit-meter { height:7px; border-radius:999px; background:#e5edf2; overflow:hidden; }
-    .fit-meter span { display:block; height:100%; border-radius:999px; background:linear-gradient(90deg, var(--green), var(--indigo)); }
-    .fit-label { display:flex; justify-content:space-between; color:var(--soft); font-size:.76rem; font-weight:900; margin-top:8px; }
-    .cta-band {
-      padding: 70px 0;
-      border-top: 1px solid var(--line);
-      background: linear-gradient(135deg, rgba(79, 103, 216, .12), rgba(14, 165, 137, .12));
-    }
-
-    .cta-inner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 36px;
-    }
+    .cta-band { padding: 70px 0; border-top: 1px solid var(--line); background: linear-gradient(135deg, rgba(79,103,216,.12), rgba(14,165,137,.12)); }
+    .cta-inner { display: flex; align-items: center; justify-content: space-between; gap: 36px; }
     .cta-inner h2 { margin: 0 0 10px; font-size: clamp(1.8rem, 3vw, 2.45rem); }
-    .cta-inner p { margin: 0; color: var(--muted); line-height: 1.7; max-width: 760px; }
-
+    .cta-inner p { margin: 0; color: var(--muted); line-height: 1.7; max-width: 720px; }
     footer { padding: 36px 0; color: var(--soft); border-top: 1px solid var(--line); font-size: .9rem; }
     .footer-row { display: flex; justify-content: space-between; gap: 22px; flex-wrap: wrap; }
     .footer-links { display: flex; gap: 20px; flex-wrap: wrap; }
 
-    @media (max-width: 960px) {
-      .hero-grid, .split, .grid-2, .grid-3, .solution-picker, .preview-body, .scrolly-shell, .workday-shell, .usecase-shell, .audience-board { grid-template-columns: 1fr; }
-      .sticky-demo, .visual-column, .workday-control { position: static; }
-      .hero-grid { gap: 34px; }
-      .visual-frame { min-height: 470px; }
-      .scroll-step { min-height: auto; padding: 36px 0; }
-      nav { gap: 14px; flex-wrap: wrap; justify-content: flex-end; }
-      .pipeline, .flow-line { grid-template-columns: 1fr; }
-      .arrow { height: 26px; width: 2px; min-width: 0; justify-self: center; background: linear-gradient(180deg, transparent, var(--green)); }
-      .arrow::after { left: -4px; top: auto; bottom: 0; transform: rotate(-135deg); }
-    }
-
-    @media (max-width: 640px) {
-      .wrap { width: min(100% - 28px, 1180px); }
-      header { position: static; }
-      .nav { align-items: flex-start; }
+    @media (max-width: 980px) {
+      .hero-grid, .ba-shell, .auto-box, .grid-2 { grid-template-columns: minmax(0,1fr); }
+      .service-strip, .audience-board, .process { grid-template-columns: 1fr 1fr; }
       nav a:not(.nav-cta) { display: none; }
-      .nav-cta, .btn { width: 100%; }
-      .actions { align-items: stretch; }
-      .sim-grid { grid-template-columns: 1fr; }
-      .pane + .pane { border-right: 0; border-top: 1px solid var(--line); }
+      .ba-control { position: static; }
+      /* בנייד כל הדמיה מוצגת מתחת לשירות שלה, במקום עמודה דביקה */
+      .scrolly { grid-template-columns: minmax(0,1fr); }
+      .stage-col { display: none; }
+      .step { min-height: auto; opacity: 1; padding: 34px 0; border-bottom: 1px solid var(--line); }
+      .step:last-child { border-bottom: 0; }
+      .step-inline { display: block; margin-top: 24px; }
+      .step-inline .view { visibility: visible; opacity: 1; transform: none; }
+    }
+    @media (max-width: 640px) {
+      .wrap { width: calc(100% - 32px); }
+      .service-strip, .audience-board, .process { grid-template-columns: 1fr; }
+      .hero-tabs { grid-template-columns: 1fr 1fr; }
+      .actions .btn { width: 100%; }
+      .shop-grid { gap: 7px; } .product i { height: 56px; }
+      .answers { grid-template-columns: 1fr; }
+      .auto-box { padding: 20px 16px; }
+      .auto-flows li { grid-template-columns: 1fr 20px 1fr; gap: 6px; }
       .cta-inner { display: block; }
-      .cta-inner .btn { margin-top: 22px; }
+      .cta-inner .btn { margin-top: 22px; width: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition: none !important; animation: none !important; }
     }
   </style>
 </head>
@@ -766,9 +229,10 @@
     <div class="wrap nav">
       <a class="brand" href="/">Flows<span>Biz</span></a>
       <nav aria-label="ניווט">
-        <a href="#solutions">מה בונים</a>
-        <a href="#systems">איך זה עובד</a>
-        <a href="#process">למי זה מתאים</a>
+        <a href="#services">מה אנחנו בונים</a>
+        <a href="#before-after">לפני ואחרי</a>
+        <a href="#audience">למי זה מתאים</a>
+        <a href="#process">איך עובדים</a>
         <a href="/privacy">פרטיות</a>
         <a class="nav-cta" href="#contact">יצירת קשר</a>
       </nav>
@@ -779,125 +243,177 @@
     <section class="hero">
       <div class="wrap hero-grid">
         <div>
-          <h1>מערכת אחת שעושה סדר בפניות, בלקוחות ובמשימות של העסק</h1>
-          <p class="intro">FlowsBiz בונה לעסקים קטנים ובינוניים מערכת עבודה שמרכזת את כל מה שקורה אחרי שלקוח פונה: פניות, לקוחות, משימות, קבצים, סטטוסים ותהליכי WhatsApp. במקום לחפש בין הודעות וגיליונות — הכל מסודר במקום אחד, עם מעקב ברור מרגע הפנייה ועד סגירת הטיפול.</p>
+          <h1>אתרים ומערכות שנבנים <span>בדיוק לפי העסק שלכם</span></h1>
+          <p class="intro">אתרי מכירה, מערכות CRM, מערכות לימוד ומערכת קמפיינים ופרסום ב-WhatsApp. מתחילים מהדרך שבה אתם עובדים ומהלקוחות שלכם, ובונים סביבם מוצר ברור שנוח להשתמש בו ופשוט לנהל אותו.</p>
           <div class="actions">
-            <a class="btn btn-primary" href="https://wa.me/972504213243?text=%D7%A9%D7%9C%D7%95%D7%9D%20%D7%97%D7%99%D7%99%D7%9D%2C%20%D7%90%D7%A9%D7%9E%D7%97%20%D7%9C%D7%91%D7%93%D7%95%D7%A7%20%D7%94%D7%AA%D7%90%D7%9E%D7%94%20%D7%9C-FlowsBiz">לבדיקת התאמה קצרה</a>
-            <a class="btn btn-secondary" href="#solutions">לראות דוגמה לתהליך</a>
+            <a class="btn btn-primary" data-wa="שלום חיים, אשמח לדבר על פרויקט ל-FlowsBiz">בואו נדבר על הפרויקט שלכם</a>
+            <a class="btn btn-secondary" href="#services">לראות מה אנחנו בונים</a>
           </div>
-          <p class="trust-line"><span class="trust-dot"></span> אפיון אישי, בנייה לפי התהליך שלכם, ושליטה מלאה על הנתונים, ההודעות והפעולות.</p>
+          <p class="trust-line"><span class="trust-dot"></span> אפיון אישי, בנייה לפי התהליך שלכם, ושליטה מלאה על התוכן והנתונים.</p>
         </div>
 
-        <div class="console-card" aria-label="סימולטור FlowsBiz">
+        <div class="console-card" id="heroCard">
           <div class="console-top">
             <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
-            <strong>תהליך עסקי לדוגמה</strong>
-            <span class="live">חי</span>
+            <span class="demo-note">הדמיה להמחשה</span>
           </div>
-          <div class="pipeline">
-            <div class="node active"><div><strong>פנייה</strong><span>לקוח נכנס</span></div></div>
-            <div class="arrow"></div>
-            <div class="node active"><div><strong>סידור אוטומטי</strong><span>שמירה ותיוג</span></div></div>
-            <div class="arrow"></div>
-            <div class="node active"><div><strong>מעקב</strong><span>ניהול ובקרה</span></div></div>
+          <div class="hero-tabs" role="group" aria-label="בחירת סוג מערכת">
+            <button class="hero-tab" type="button" data-tone="store" data-hero="store" aria-pressed="true">אתר מכירה</button>
+            <button class="hero-tab" type="button" data-tone="crm" data-hero="crm" aria-pressed="false">CRM</button>
+            <button class="hero-tab" type="button" data-tone="learn" data-hero="learn" aria-pressed="false">מערכת לימוד</button>
+            <button class="hero-tab" type="button" data-tone="wa" data-hero="wa" aria-pressed="false">WhatsApp</button>
           </div>
-          <div class="sim-grid">
-            <div class="pane">
-              <div class="pane-title">שיחת לקוח <span>WhatsApp</span></div>
-              <div id="chatPane">
-                <div class="bubble out">אשמח לקבל פרטים ולהירשם</div>
-                <div class="bubble">בשמחה. איך לשמור אותך במערכת?</div>
-                <div class="bubble out">דוד כהן</div>
-                <div class="bubble">מעולה, הפנייה נשמרה ונפתחה משימה להמשך טיפול.</div>
-              </div>
-            </div>
-            <div class="pane">
-              <div class="pane-title">מערכת ניהול <span>מעקב</span></div>
-              <div id="crmPane">
-                <div class="row"><span>דוד כהן · פנייה חדשה</span><span class="tag">חדש</span></div>
-                <div class="row"><span>שרה לוי · בקשת מידע</span><span class="tag">בטיפול</span></div>
-                <div class="row"><span>משה רוזן · טיפול אישי</span><span class="tag">נשמר</span></div>
-              </div>
-            </div>
-          </div>
-          <div class="sim-actions">
-            <button class="sim-btn" type="button" data-flow="lead">פנייה חדשה</button>
-            <button class="sim-btn" type="button" data-flow="sync">שמירת איש קשר</button>
-            <button class="sim-btn" type="button" data-flow="service">העברה להמשך טיפול</button>
-          </div>
+          <!-- ההדמיות משוכפלות לכאן מאזור השירותים, כדי שיהיה להן מקור אחד -->
+          <div class="hero-stage" id="heroStage"></div>
         </div>
       </div>
     </section>
 
-    <section class="section" id="solutions">
+    <div class="wrap service-strip">
+      <a class="service-link" data-tone="store" href="#svc-store"><strong>אתרי מכירה</strong><span>קטלוג, עגלה, הזמנות ואזור ניהול שאתם מעדכנים בעצמכם.</span><b>לפרטים ↓</b></a>
+      <a class="service-link" data-tone="crm" href="#svc-crm"><strong>מערכות CRM</strong><span>לקוחות, תהליכים, הרשמות ומשימות במקום אחד.</span><b>לפרטים ↓</b></a>
+      <a class="service-link" data-tone="learn" href="#svc-learn"><strong>מערכות לימוד</strong><span>תרגול, מבחנים, משוב והתקדמות, וניהול התוכן.</span><b>לפרטים ↓</b></a>
+      <a class="service-link" data-tone="wa" href="#svc-wa"><strong>קמפיינים ב-WhatsApp</strong><span>קישור אחד שמוביל לשיחה אוטומטית, אוסף פרטים ומודד תוצאות.</span><b>לפרטים ↓</b></a>
+    </div>
+
+    <section class="section" id="services">
       <div class="wrap">
         <div class="section-head">
-          <h2>שלושה חלקים שמחזירים שליטה לעסק</h2>
-          <p>לא מתחילים מבוט או מכלי טכנולוגי. מתחילים מהדרך שבה העסק עובד: איך פנייה נכנסת, מה עושים איתה, מי מטפל, ומה צריך לקרות אחר כך. משם בונים מערכת ניהול, מחברים אוטומציות, ומשלבים WhatsApp במקום שבו הלקוחות כבר נמצאים.</p>
+          <h2>ארבעה דברים שאנחנו בונים</h2>
+          <p>כל מערכת נבנית סביב מי שישתמש בה: הלקוח שקונה, העובד שמטפל, התלמיד שמתרגל או מי ששולח הודעה מהסטטוס. המסכים והמספרים בדף הם הדמיה להמחשה.</p>
         </div>
-        <div class="scrolly-shell" id="solutionPillars">
-          <div class="scrolly-copy">
-            <article class="scroll-step active-step" data-step="1">
-              <span class="step-badge">Pillar 01</span>
-              <h3>מערכת ניהול שמרכזת את כל העבודה</h3>
-              <p>במקום שהמידע יתפזר בין הודעות, קבצים, גיליונות ופתקים — כל פנייה מקבלת מקום ברור. רואים מי פנה, מה הוא צריך, מי אחראי, מה הסטטוס ומה הפעולה הבאה.</p>
+
+        <div class="scrolly">
+          <div>
+            <article class="step active" id="svc-store" data-tone="store" data-step="store">
+              <span class="step-badge">אתרי מכירה</span>
+              <h3>חנות שנעים לקנות בה, ופשוט לנהל אותה</h3>
+              <p>אתר מכירה בעברית שנבנה לפי המוצרים, הקהל והסגנון שלכם, ולא תבנית שמנסים להתאים בכוח.</p>
+              <ul class="checks">
+                <li>קטלוג עם קטגוריות ותתי-קטגוריות ועמוד לכל מוצר</li>
+                <li>עגלה ותהליך הזמנה ברור, מותאם לנייד</li>
+                <li>אזור ניהול למוצרים, לקטגוריות ולהזמנות</li>
+                <li>ייבוא מוצרים מאקסל, ועמודי תוכן ומדריכים</li>
+              </ul>
+              <a class="step-link" data-wa="שלום חיים, אני מתעניין באתר מכירה">לדבר על אתר מכירה</a>
+              <div class="step-inline"></div>
             </article>
-            <article class="scroll-step" data-step="2">
-              <span class="step-badge">Pillar 02</span>
-              <h3>אוטומציות שמורידות עבודה שחוזרת על עצמה</h3>
-              <p>שמירת פרטים, פתיחת ליד, שליחת קובץ, עדכון סטטוס, יצירת משימה או תזכורת — כל פעולה שחוזרת על עצמה יכולה לעבוד בצורה מסודרת מאחורי הקלעים.</p>
+
+            <article class="step" id="svc-crm" data-tone="crm" data-step="crm">
+              <span class="step-badge">מערכות CRM</span>
+              <h3>כל לקוח, תהליך ומשימה, בכרטיס אחד</h3>
+              <p>מערכת ניהול לפי השפה והשלבים של הארגון שלכם: מה נשמר על כל אדם, מי מטפל, ומה הצעד הבא.</p>
+              <ul class="checks">
+                <li>כרטיס לקוח או חבר, עם חיפוש, סינון ומיון</li>
+                <li>תהליכים עם סטטוסים, ציר זמן והיסטוריה</li>
+                <li>סדנאות ואירועים: הרשמה, שאלות ונוכחות</li>
+                <li>דפי הרשמה לציבור שמזינים את המערכת</li>
+              </ul>
+              <a class="step-link" data-wa="שלום חיים, אני מתעניין במערכת CRM">לדבר על מערכת CRM</a>
+              <div class="step-inline"></div>
             </article>
-            <article class="scroll-step" data-step="3">
-              <span class="step-badge">Pillar 03</span>
-              <h3>WhatsApp כערוץ כניסה חכם</h3>
-              <p>הלקוח כותב במקום שנוח לו, והמערכת יודעת לאסוף פרטים, לשלוח מידע, לשמור את הפנייה ולהעביר אליכם רק את מה שדורש טיפול אישי.</p>
+
+            <article class="step" id="svc-learn" data-tone="learn" data-step="learn">
+              <span class="step-badge">מערכות לימוד</span>
+              <h3>לתרגל, להבין את הטעויות ולראות התקדמות</h3>
+              <p>מערכת לימוד אינטראקטיבית בעברית לבתי ספר, למכוני הכנה ולמי שמלמד קורסים.</p>
+              <ul class="checks">
+                <li>תרגול ומבחנים בזמן קצוב, לפי נושא ורמת קושי</li>
+                <li>משוב מיידי ומסך סיכום עם פירוט הטעויות</li>
+                <li>אזור אישי ששומר את ההתקדמות</li>
+                <li>ניהול שאלות ומשתמשים, ובמידת הצורך גם גרסת Windows שעובדת בלי אינטרנט</li>
+              </ul>
+              <a class="step-link" data-wa="שלום חיים, אני מתעניין במערכת לימוד">לדבר על מערכת לימוד</a>
+              <div class="step-inline"></div>
+            </article>
+
+            <article class="step" id="svc-wa" data-tone="wa" data-step="wa">
+              <span class="step-badge">קמפיינים ופרסום ב-WhatsApp</span>
+              <h3>מהסטטוס לשיחה, ומהשיחה לאיש קשר שמור</h3>
+              <p>בונים קמפיין, מקבלים קישור, ומי ששולח את ההודעה עובר שיחה אוטומטית לפי השלבים שהגדרתם.</p>
+              <ul class="checks">
+                <li>הודעות, תמונות, וידאו, שאלות וכפתורים</li>
+                <li>שליחת אנשי הקשר שלכם לשמירה, ואיסוף שם ואימייל</li>
+                <li>שאלונים עם חישוב תוצאה ותמונה שמתאימה לה</li>
+                <li>קישור לכל מפיץ, מעקב אחר התוצאות וייצוא לאקסל</li>
+              </ul>
+              <a class="step-link" data-wa="שלום חיים, אני מתעניין בקמפיין WhatsApp">לדבר על קמפיין</a>
+              <div class="step-inline"></div>
             </article>
           </div>
 
-          <div class="visual-column" aria-label="תצוגת פתרונות מתחלפת בגלילה">
-            <div class="visual-frame">
-              <div class="mockup-view active-view" id="scrollyView1">
-                <div class="mockup-header">לוח עבודה מרכזי <span>מערכת ניהול</span></div>
-                <div class="crm-mini-table">
-                  <div class="crm-mini-row header"><span>לקוח</span><span>נושא</span><span>סטטוס</span></div>
-                  <div class="crm-mini-row"><span>דוד כהן</span><span>פנייה חדשה</span><span class="status-pill">לטיפול</span></div>
-                  <div class="crm-mini-row"><span>שרה לוי</span><span>בקשת מידע</span><span class="status-pill">בהמשך</span></div>
-                  <div class="crm-mini-row"><span>משה רוזן</span><span>שיחה אישית</span><span class="status-pill">דחוף</span></div>
+          <div class="stage-col" aria-hidden="true">
+            <div class="stage" id="stage">
+              <div class="view active" data-tone="store" data-view="store">
+                <div class="mk-head">החנות שלכם <span>אתר מכירה</span></div>
+                <div class="shop-grid">
+                  <div class="product"><i></i><b>מוצר א׳</b><small>₪89</small></div>
+                  <div class="product"><i></i><b>מוצר ב׳</b><small>₪120</small></div>
+                  <div class="product"><i></i><b>מוצר ג׳</b><small>₪64</small></div>
                 </div>
-                <div class="mockup-stats">
-                  <div class="mockup-stat"><strong>48</strong><span>פניות במעקב</span></div>
-                  <div class="mockup-stat"><strong>12</strong><span>לטיפול היום</span></div>
-                  <div class="mockup-stat"><strong>7</strong><span>פעולות פתוחות</span></div>
+                <div class="bar">בעגלה: 2 פריטים · ₪209 <em>להזמנה</em></div>
+                <div class="table">
+                  <div class="tr th"><span>הזמנה</span><span>לקוח/ה</span><span>סטטוס</span></div>
+                  <div class="tr"><span>1042</span><span>שרה ל.</span><span class="pill">חדשה</span></div>
+                  <div class="tr"><span>1041</span><span>דוד כ.</span><span class="pill">בטיפול</span></div>
                 </div>
-                <div class="view-cta">הבסיס הוא מקום אחד שמחזיק את העבודה. רק אחרי שיש סדר — מוסיפים אוטומציה.</div>
+                <div class="view-note">הלקוח רואה חנות פשוטה. אתם רואים את ההזמנות והמוצרים במקום אחד.</div>
               </div>
 
-              <div class="mockup-view" id="scrollyView2">
-                <div class="mockup-header">מרכז אוטומציות <span>חיבורי תהליכים</span></div>
-                <div class="automation-map">
-                  <div class="automation-row"><div class="auto-node">פנייה נכנסת<span>WhatsApp / טופס / אתר</span></div><div class="auto-line"></div><div class="auto-node">שמירת פרטים<span>אנשי קשר / CRM</span></div></div>
-                  <div class="automation-row"><div class="auto-node">עדכון סטטוס<span>מערכת ניהול</span></div><div class="auto-line"></div><div class="auto-node">משימה להמשך<span>אחריות ברורה</span></div></div>
+              <div class="view" data-tone="crm" data-view="crm">
+                <div class="mk-head">לוח עבודה <span>CRM</span></div>
+                <div class="table">
+                  <div class="tr th"><span>לקוח/ה</span><span>תהליך</span><span>סטטוס</span></div>
+                  <div class="tr"><span>דוד כהן</span><span>קליטה</span><span class="pill">לטיפול</span></div>
+                  <div class="tr"><span>שרה לוי</span><span>הרשמה לסדנה</span><span class="pill">נרשמה</span></div>
+                  <div class="tr"><span>משה רוזן</span><span>ליווי אישי</span><span class="pill">פעיל</span></div>
+                  <div class="tr"><span>רחל אברהם</span><span>בקשה חדשה</span><span class="pill">ממתין</span></div>
                 </div>
-                <div class="automation-log">
-                  <span>09:12 · פנייה חדשה נקלטה במערכת</span>
-                  <span>09:13 · נוצרה משימה להמשך טיפול</span>
-                  <span>09:14 · נשלחה הודעת אישור ללקוח</span>
+                <div class="stats">
+                  <div class="stat"><strong>12</strong><span>לטיפול היום</span></div>
+                  <div class="stat"><strong>3</strong><span>סדנאות פתוחות</span></div>
+                  <div class="stat"><strong>7</strong><span>ממתינים לאישור</span></div>
                 </div>
-                <div class="view-cta">האוטומציה לא מחליפה אתכם. היא מורידה מכם את הפעולות הטכניות שחוזרות שוב ושוב.</div>
+                <div class="view-note">כל אדם בכרטיס אחד: פרטים, היסטוריה, תהליכים והצעד הבא.</div>
               </div>
 
-              <div class="mockup-view" id="scrollyView3">
-                <div class="mockup-header">שיחת WhatsApp <span>ערוץ לקוח</span></div>
-                <div class="chat-phone">
-                  <div class="phone-top"><span>FlowsBiz</span><span>online</span></div>
-                  <div class="chat-stack">
-                    <div class="phone-bubble sent">אשמח לקבל פרטים ולהשאיר פרטים.</div>
-                    <div class="phone-bubble">בשמחה. איך לשמור אותך במערכת?</div>
-                    <div class="phone-bubble sent">דוד כהן</div>
-                    <div class="phone-bubble">הפנייה נשמרה. הצוות רואה את הפרטים ויחזור אליך עם ההמשך.</div>
+              <div class="view" data-tone="learn" data-view="learn">
+                <div class="mk-head">תרגול בחשבון <span>מערכת לימוד</span></div>
+                <div class="quiz">
+                  <div class="quiz-meta"><span>שאלה 4 מתוך 10</span><span>רמה בינונית</span></div>
+                  <p>כמה הם 25% מתוך 80?</p>
+                  <div class="answers">
+                    <div class="answer">א. 15</div>
+                    <div class="answer right">ב. 20 ✓</div>
+                    <div class="answer">ג. 25</div>
+                    <div class="answer">ד. 40</div>
                   </div>
                 </div>
-                <div class="view-cta">WhatsApp נשאר פשוט ללקוח — אבל מאחורי הקלעים הכל נכנס למעקב מסודר.</div>
+                <div class="progress"><span style="width:40%"></span></div>
+                <div class="stats">
+                  <div class="stat"><strong>86%</strong><span>הצלחה בנושא</span></div>
+                  <div class="stat"><strong>3</strong><span>טעויות לחזרה</span></div>
+                  <div class="stat"><strong>03:00</strong><span>מבחן קצוב</span></div>
+                </div>
+                <div class="view-note">התלמיד מקבל משוב מיד, והמורה או המנהל מעדכנים את השאלות בעצמם.</div>
+              </div>
+
+              <div class="view" data-tone="wa" data-view="wa">
+                <div class="mk-head">שיחת קמפיין <span>WhatsApp</span></div>
+                <div class="chat">
+                  <div class="bubble out">אני רוצה להשתתף בהגרלה 🎁</div>
+                  <div class="bubble">איזה כיף! שמרו את איש הקשר שלנו כדי לראות את הסטטוסים.</div>
+                  <div class="bubble">📇 אנשי קשר.vcf</div>
+                  <div class="bubble choice">✅ שמרתי</div>
+                  <div class="bubble out">✅ שמרתי</div>
+                  <div class="bubble">מעולה, נרשמתם להגרלה. שאלה ראשונה…</div>
+                </div>
+                <div class="stats">
+                  <div class="stat"><strong>240</strong><span>התחילו</span></div>
+                  <div class="stat"><strong>187</strong><span>שמרו</span></div>
+                  <div class="stat"><strong>162</strong><span>סיימו</span></div>
+                </div>
+                <div class="view-note">פשוט למשתתף. אתם רואים כמה התחילו, איפה עצרו ומי סיים.</div>
               </div>
             </div>
           </div>
@@ -905,132 +421,86 @@
       </div>
     </section>
 
-    <section class="section workday-section" id="systems">
+    <section class="section ba-section" id="before-after">
       <div class="wrap">
         <div class="section-head">
-          <h2>בונים את המערכת לפי יום העבודה האמיתי שלכם</h2>
-          <p>כדי להבין איפה FlowsBiz יכולה לעזור, מסתכלים על היום־יום: מאיפה נכנסות פניות, מי מטפל בהן, איזה מידע צריך להישמר, איפה נוצרים עיכובים, ואילו פעולות חוזרות על עצמן שוב ושוב.</p>
+          <h2>לפני ואחרי: מה באמת משתנה</h2>
+          <p>בחרו תחום ועברו בין המצב המוכר לבין עבודה עם מערכת שנבנתה בשבילכם.</p>
         </div>
-
-        <div class="workday-shell">
-          <aside class="workday-control" aria-label="בחירת מצב יום עבודה">
-            <div class="workday-control-head">
-              <strong>השוואת יום עבודה</strong>
-              <span>עברו בין עבודה ידנית לבין תהליך מסודר שמחבר מערכת ניהול, אוטומציות וערוצי לקוח.</span>
+        <div class="ba-services" role="group" aria-label="בחירת תחום">
+          <button class="ba-service" type="button" data-tone="store" data-ba="store" aria-pressed="true">אתר מכירה</button>
+          <button class="ba-service" type="button" data-tone="crm" data-ba="crm" aria-pressed="false">CRM</button>
+          <button class="ba-service" type="button" data-tone="learn" data-ba="learn" aria-pressed="false">מערכת לימוד</button>
+          <button class="ba-service" type="button" data-tone="wa" data-ba="wa" aria-pressed="false">קמפיין WhatsApp</button>
+        </div>
+        <div class="ba-shell">
+          <aside class="ba-control">
+            <div class="mode-switch" role="group" aria-label="לפני או אחרי">
+              <button class="mode-btn" type="button" data-mode="before" aria-pressed="true">לפני</button>
+              <button class="mode-btn" type="button" data-mode="after" aria-pressed="false">אחרי</button>
             </div>
-            <div class="mode-switch">
-              <button class="mode-btn before active" type="button" data-workday-mode="before">לפני FlowsBiz</button>
-              <button class="mode-btn after" type="button" data-workday-mode="after">אחרי FlowsBiz</button>
-            </div>
-            <div class="workday-summary">
-              <div class="summary-label" id="workdaySummaryLabel">מצב נוכחי</div>
-              <p class="summary-text" id="workdaySummaryText">המידע מפוזר בין WhatsApp, שיחות, פתקים, קבצים וגיליונות. קשה לדעת מה פתוח, מי מחכה לתשובה ומה כבר טופל.</p>
-            </div>
+            <div class="ba-summary" aria-live="polite"><small id="baLabel"></small><p id="baSummary"></p></div>
           </aside>
-
-          <div class="workday-timeline before-mode" id="workdayTimeline">
-            <article class="workday-item">
-              <span class="workday-dot"></span>
-              <div class="workday-card">
-                <div class="workday-card-head"><span class="workday-title">קליטת פניות</span><span class="workday-time">09:00</span></div>
-                <p class="state-text before-text visible">היום מתחיל עם הודעות מכמה מקומות: WhatsApp, טופס, שיחה שלא נענתה וליד שהגיע ממישהו אחר. צריך לזכור מי פנה, מה ביקש ומה דחוף.</p>
-                <p class="state-text after-text">כל פנייה נכנסת למקום אחד עם מקור, שם, טלפון, נושא וסטטוס ראשוני. במקום לאסוף רסיסי מידע — מתחילים את היום מרשימה מסודרת.</p>
-              </div>
-            </article>
-
-            <article class="workday-item">
-              <span class="workday-dot"></span>
-              <div class="workday-card">
-                <div class="workday-card-head"><span class="workday-title">שמירת פרטים והמשך טיפול</span><span class="workday-time">11:30</span></div>
-                <p class="state-text before-text visible">מעתיקים שמות ומספרים ידנית. חלק נשמר באנשי קשר, חלק בגיליון, וחלק נשאר רק בתוך השיחה. בעומס, פניות נופלות בין הכיסאות.</p>
-                <p class="state-text after-text">המערכת שומרת את הפרטים, מעדכנת סטטוס, פותחת פעולה להמשך ומסמנת למי צריך לחזור. שום פנייה לא נשארת תלויה בזיכרון.</p>
-              </div>
-            </article>
-
-            <article class="workday-item">
-              <span class="workday-dot"></span>
-              <div class="workday-card">
-                <div class="workday-card-head"><span class="workday-title">שליחת מידע וקבצים</span><span class="workday-time">14:00</span></div>
-                <p class="state-text before-text visible">שולחים שוב ושוב את אותם הסברים, קישורים, קטלוגים או פרטי הרשמה. כל פעם צריך לחפש, להעתיק, לנסח ולזכור לעקוב.</p>
-                <p class="state-text after-text">הודעות, קבצים, קישורים ותזכורות נשלחים מתוך תהליך מסודר. התוכן נשאר בשליטתכם — הביצוע הופך למהיר ועקבי.</p>
-              </div>
-            </article>
-
-            <article class="workday-item">
-              <span class="workday-dot"></span>
-              <div class="workday-card">
-                <div class="workday-card-head"><span class="workday-title">בקרה וסוף יום</span><span class="workday-time">18:00</span></div>
-                <p class="state-text before-text visible">בסוף היום מנסים להיזכר למי חזרנו, מי ביקש הצעת מחיר, מי מחכה למסמך ומה צריך לעשות מחר.</p>
-                <p class="state-text after-text">פותחים מסך אחד ורואים תמונת מצב: פניות פתוחות, משימות, לקוחות שמחכים, פעולות שבוצעו ונקודות לשיפור.</p>
-              </div>
-            </article>
-          </div>
+          <div class="timeline" id="timeline"></div>
         </div>
       </div>
     </section>
 
-    <section class="section usecase-lab">
-      <div class="wrap">
-        <div class="section-head">
-          <h2>איפה FlowsBiz יכולה לעשות לכם סדר?</h2>
-          <p>בחרו תרחיש ותראו איך נקודת חיכוך יומיומית הופכת לתהליך ברור: פנייה נכנסת, פרטים נשמרים, פעולה נפתחת, ויש מעקב עד הסגירה.</p>
-        </div>
-        <div class="usecase-shell">
-          <div class="usecase-menu" aria-label="בחירת תרחיש שימוש">
-            <button class="usecase-btn active" type="button" data-usecase="leads"><strong>פניות מסטטוסים וקמפיינים</strong><span>מכניסים פניות ממודעות, סטטוסים וקישורים לתהליך אחד ברור.</span></button>
-            <button class="usecase-btn" type="button" data-usecase="registration"><strong>הרשמות לקורסים וסדנאות</strong><span>אוספים פרטים, שולחים אישור, מנהלים תזכורות ומסמנים מי צריך השלמה.</span></button>
-            <button class="usecase-btn" type="button" data-usecase="sales"><strong>קטלוגים ומכירות</strong><span>שולחים מידע לפי עניין, שומרים לקוחות חמים ומנהלים מעקב אחרי הצעות.</span></button>
-            <button class="usecase-btn" type="button" data-usecase="service"><strong>שירות ופניות חוזרות</strong><span>נותנים מענה ראשוני, פותחים פנייה ומעבירים לאדם הנכון כשצריך.</span></button>
-          </div>
-          <div class="usecase-stage">
-            <div class="usecase-stage-head"><strong id="usecaseTitle">פניות מסטטוסים וקמפיינים</strong><span id="usecaseMode">Lead flow</span></div>
-            <div class="flow-canvas">
-              <div class="flow-line">
-                <div class="flow-tile"><small id="flowLabel1">כניסה</small><strong id="flowStep1">לקוח מגיע מסטטוס, מודעה או קישור</strong></div>
-                <div class="flow-arrow"></div>
-                <div class="flow-tile"><small id="flowLabel2">סידור</small><strong id="flowStep2">הפנייה נשמרת עם פרטים, מקור וסטטוס</strong></div>
-                <div class="flow-arrow"></div>
-                <div class="flow-tile"><small id="flowLabel3">המשך</small><strong id="flowStep3">נפתחת פעולה ברורה להמשך טיפול</strong></div>
-              </div>
-            </div>
-            <div class="usecase-result">
-              <div class="result-box"><strong id="resultA">פחות</strong><span id="resultALabel">פניות שנופלות</span></div>
-              <div class="result-box"><strong id="resultB">יותר</strong><span id="resultBLabel">מעקב אחרי לקוחות</span></div>
-              <div class="result-box"><strong id="resultC">ברור</strong><span id="resultCLabel">מי מחכה למה</span></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section audience-fit" id="process">
+    <section class="section audience-fit" id="audience">
       <div class="wrap">
         <div class="section-head">
           <h2>למי זה מתאים?</h2>
-          <p>לעסקים שיש להם הרבה פניות, הרבה המשכים קטנים, וצורך לדעת בכל רגע מה פתוח, מה בטיפול ומה כבר נסגר.</p>
+          <p>לעסקים ולארגונים שמוכרים, מלמדים, מלווים אנשים או רוצים להגיע לקהל חדש.</p>
         </div>
         <div class="audience-board">
-          <article class="audience-card"><div class="fit-icon">01</div><h3>עסקים שמקבלים הרבה פניות</h3><p>סטטוסים, מודעות, קישורים, המלצות ושיחות נכנסות הופכים לרשימת עבודה אחת.</p><div class="fit-meter"><span style="width:94%"></span></div><div class="fit-label"><span>התאמה</span><span>גבוהה</span></div></article>
-          <article class="audience-card"><div class="fit-icon">02</div><h3>קורסים, סדנאות והרשמות</h3><p>הרשמה, אישור, תזכורת, קובץ מידע ומעקב אחרי מי שעדיין לא השלים — הכל בתהליך אחד.</p><div class="fit-meter"><span style="width:90%"></span></div><div class="fit-label"><span>התאמה</span><span>גבוהה</span></div></article>
-          <article class="audience-card"><div class="fit-icon">03</div><h3>נותני שירות ויועצים</h3><p>פחות לזכור בראש, יותר תיעוד מסודר של לקוחות, שלבים, מסמכים ופעולות המשך.</p><div class="fit-meter"><span style="width:86%"></span></div><div class="fit-label"><span>התאמה</span><span>חזקה</span></div></article>
-          <article class="audience-card"><div class="fit-icon">04</div><h3>חנויות וקטלוגים</h3><p>שליחת מידע לפי עניין, שמירת לקוחות חמים ומעקב אחרי שאלות, הצעות והזמנות.</p><div class="fit-meter"><span style="width:82%"></span></div><div class="fit-label"><span>התאמה</span><span>חזקה</span></div></article>
-          <article class="audience-card"><div class="fit-icon">05</div><h3>עמותות וארגונים</h3><p>ריכוז פניות, מתנדבים, בקשות, מסמכים ומשימות במקום אחד שקל לעבוד איתו.</p><div class="fit-meter"><span style="width:78%"></span></div><div class="fit-label"><span>התאמה</span><span>טובה</span></div></article>
-          <article class="audience-card"><div class="fit-icon">06</div><h3>עסקים שרוצים פחות עבודה ידנית</h3><p>אם אתם מעתיקים, מחפשים, שולחים שוב ושוב ומזכירים לעצמכם לחזור לאנשים — זה בדיוק המקום לאוטומציה.</p><div class="fit-meter"><span style="width:96%"></span></div><div class="fit-label"><span>התאמה</span><span>מצוינת</span></div></article>
+          <article class="a-card"><h3>חנויות ובעלי מוצרים</h3><p>מי שמוכר היום בהודעות ובטלפון ורוצה קטלוג מסודר והזמנות שמגיעות מוכנות.</p><div class="chips"><span class="chip" data-tone="store">אתר מכירה</span><span class="chip" data-tone="wa">קמפיינים</span></div></article>
+          <article class="a-card"><h3>עמותות וארגונים</h3><p>חברים, בקשות, ליווי, סדנאות ודוחות, שהיום מפוזרים בין כמה קבצים.</p><div class="chips"><span class="chip" data-tone="crm">CRM</span></div></article>
+          <article class="a-card"><h3>מוסדות לימוד ומכוני הכנה</h3><p>תרגול ומבחנים לתלמידים, כולל במקומות שבהם אין חיבור לאינטרנט.</p><div class="chips"><span class="chip" data-tone="learn">מערכת לימוד</span></div></article>
+          <article class="a-card"><h3>קורסים, סדנאות ומאמנים</h3><p>הרשמה, מעקב אחר משתתפים, תוכן לתרגול ופרסום למחזור הבא.</p><div class="chips"><span class="chip" data-tone="crm">CRM</span><span class="chip" data-tone="learn">לימוד</span><span class="chip" data-tone="wa">קמפיינים</span></div></article>
+          <article class="a-card"><h3>נותני שירות ויועצים</h3><p>פחות לזכור בראש, יותר תיעוד מסודר של לקוחות, שלבים ופעולות המשך.</p><div class="chips"><span class="chip" data-tone="crm">CRM</span></div></article>
+          <article class="a-card"><h3>עסקים שמפרסמים בסטטוסים</h3><p>רוצים להגדיל את רשימת אנשי הקשר, להריץ הגרלה או שאלון ולדעת מה עבד.</p><div class="chips"><span class="chip" data-tone="wa">קמפיינים ב-WhatsApp</span></div></article>
         </div>
+      </div>
+    </section>
+
+    <section class="section" id="process">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>איך עובדים יחד</h2>
+          <p>מתקדמים בשלבים, כך שרואים את המוצר לפני שהוא גמור ויכולים לכוון אותו.</p>
+        </div>
+        <ol class="process">
+          <li><h3>שיחה ואפיון</h3><p>מבינים מי משתמש, מה צריך לקרות ומה הכי חשוב להתחלה.</p></li>
+          <li><h3>גרסה ראשונה</h3><p>בונים את הליבה כדי שתוכלו לראות, ללחוץ ולנסות.</p></li>
+          <li><h3>דיוק והרחבה</h3><p>מתקנים לפי ההערות שלכם ומוסיפים את מה שחסר.</p></li>
+          <li><h3>עלייה לאוויר</h3><p>מעלים את המערכת, מראים איך מנהלים אותה וממשיכים לשפר.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section auto-section" id="automations">
+      <div class="wrap auto-box">
+        <div>
+          <h2>וגם אוטומציות</h2>
+          <p>כשפעולה חוזרת על עצמה, אפשר לחבר אותה לאתר או למערכת כדי שתקרה לבד.</p>
+        </div>
+        <ul class="auto-flows">
+          <li><span>פנייה חדשה</span><i></i><span>שמירת פרטים ופתיחת משימה</span></li>
+          <li><span>הרשמה או הזמנה</span><i></i><span>הודעת אישור ועדכון סטטוס</span></li>
+          <li><span>איש קשר חדש</span><i></i><span>שמירה ב-Google Contacts או ב-iCloud</span></li>
+        </ul>
       </div>
     </section>
 
     <section class="section">
       <div class="wrap grid-2">
         <article class="card">
-          <div class="icon">🔒</div>
-          <h3>פרטיות ושקיפות</h3>
-          <p>כל חיבור לכלי חיצוני נעשה רק כשיש לו צורך ברור. אתם יודעים איזה מידע נשמר, איפה הוא נמצא, ומה המערכת עושה איתו.</p>
+          <h3>🔒 פרטיות ושקיפות</h3>
+          <p>כל חיבור לכלי חיצוני נעשה רק כשיש בו צורך ברור. אתם יודעים איזה מידע נשמר, איפה הוא נמצא, ומה המערכת עושה איתו.</p>
         </article>
         <article class="card">
-          <div class="icon">☼</div>
-          <h3>שליטה מלאה בתהליך</h3>
-          <p>אתם שולטים בניסוחים, בסטטוסים, בפעולות ובנתונים. אפשר להתחיל מתהליך אחד קטן, לוודא שהוא עובד, ואז להרחיב בהדרגה.</p>
+          <h3>☼ שליטה מלאה בתהליך</h3>
+          <p>אתם שולטים בתוכן, בניסוחים, בסטטוסים ובנתונים. אפשר להתחיל מחלק קטן, לוודא שהוא עובד, ולהרחיב בהדרגה.</p>
         </article>
       </div>
     </section>
@@ -1038,10 +508,10 @@
     <section class="cta-band" id="contact">
       <div class="wrap cta-inner">
         <div>
-          <h2>רוצים לבדוק איפה העסק שלכם יכול לעבוד מסודר יותר?</h2>
-          <p>שלחו הודעה קצרה. נבין יחד איפה היום נוצר עומס, מה אפשר לסדר מהר, ומה נכון לבנות קודם: מערכת ניהול, אוטומציה, WhatsApp או שילוב ביניהם.</p>
+          <h2>יש לכם רעיון לאתר או למערכת?</h2>
+          <p>שלחו הודעה קצרה עם מה שאתם רוצים לבנות, או עם מה שמפריע היום. נבין יחד מה נכון לבנות קודם.</p>
         </div>
-        <a class="btn btn-primary" href="https://wa.me/972504213243?text=%D7%A9%D7%9C%D7%95%D7%9D%20%D7%97%D7%99%D7%99%D7%9D%2C%20%D7%90%D7%A9%D7%9E%D7%97%20%D7%9C%D7%91%D7%93%D7%95%D7%A7%20%D7%90%D7%99%D7%A4%D7%94%20%D7%94%D7%A2%D7%A1%D7%A7%20%D7%A9%D7%9C%D7%A0%D7%95%20%D7%99%D7%9B%D7%95%D7%9C%20%D7%9C%D7%A2%D7%91%D7%95%D7%93%20%D7%9E%D7%A1%D7%95%D7%93%D7%A8%20%D7%99%D7%95%D7%AA%D7%A8">נתחיל מבדיקת התאמה קצרה</a>
+        <a class="btn btn-primary" data-wa="שלום חיים, אשמח לדבר על פרויקט ל-FlowsBiz">לשליחת הודעה ב-WhatsApp</a>
       </div>
     </section>
   </main>
@@ -1059,162 +529,113 @@
   </footer>
 
   <script>
+    document.querySelectorAll("[data-wa]").forEach((a) => {
+      a.href = "https://wa.me/972504213243?text=" + encodeURIComponent(a.dataset.wa);
+    });
 
+    // שכפול ההדמיות: לפתיח, ולתצוגת הנייד מתחת לכל שירות
+    const views = [...document.querySelectorAll("#stage .view")];
+    const heroStage = document.getElementById("heroStage");
+    views.forEach((view) => {
+      const name = view.dataset.view;
+      const hero = view.cloneNode(true);
+      hero.className = "hero-panel" + (name === "store" ? " is-on" : "");
+      hero.removeAttribute("data-view");
+      hero.dataset.panel = name;
+      hero.querySelector(".view-note").remove();
+      heroStage.appendChild(hero);
+      const inline = view.cloneNode(true);
+      inline.removeAttribute("data-view");
+      document.querySelector(`[data-step="${name}"] .step-inline`).appendChild(inline);
+    });
 
-    const scrollySteps = document.querySelectorAll(".scroll-step");
-    const scrollyViews = document.querySelectorAll(".mockup-view");
+    const order = ["store", "crm", "learn", "wa"];
+    let heroIndex = 0;
+    let heroTimer = null;
+    function showHero(name) {
+      heroIndex = order.indexOf(name);
+      document.querySelectorAll("[data-hero]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.hero === name)));
+      heroStage.querySelectorAll(".hero-panel").forEach((p) => p.classList.toggle("is-on", p.dataset.panel === name));
+    }
+    function stopHero() { clearInterval(heroTimer); heroTimer = null; }
+    document.querySelectorAll("[data-hero]").forEach((b) => b.addEventListener("click", () => { stopHero(); showHero(b.dataset.hero); }));
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      heroTimer = setInterval(() => showHero(order[(heroIndex + 1) % order.length]), 4500);
+      // ברגע שהגולש מתעניין בכרטיס, מפסיקים להחליף לו את התוכן
+      document.getElementById("heroCard").addEventListener("pointerenter", stopHero, { once: true });
+      document.getElementById("heroCard").addEventListener("focusin", stopHero, { once: true });
+    }
 
-    const scrollyObserver = new IntersectionObserver((entries) => {
+    const steps = document.querySelectorAll(".step");
+    const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (!entry.isIntersecting) return;
-        const step = entry.target.dataset.step;
-        scrollySteps.forEach((item) => item.classList.toggle("active-step", item === entry.target));
-        scrollyViews.forEach((view) => view.classList.toggle("active-view", view.id === `scrollyView${step}`));
+        steps.forEach((s) => s.classList.toggle("active", s === entry.target));
+        views.forEach((v) => v.classList.toggle("active", v.dataset.view === entry.target.dataset.step));
       });
-    }, { root: null, rootMargin: "-32% 0px -42% 0px", threshold: .1 });
+    }, { rootMargin: "-45% 0px -45% 0px" });
+    steps.forEach((s) => observer.observe(s));
 
-    scrollySteps.forEach((step) => scrollyObserver.observe(step));
-    const solutionData = {
-      campaign: ["Campaign Builder", "תהליך WhatsApp שמתחיל מפנייה", "לקוח פונה, מקבל מענה ראשוני, הפרטים נשמרים, ונפתחת פעולה להמשך טיפול במקום אחד ברור.", "120", "התחילו שיחה", "37", "הגיעו לסיום"],
-      automation: ["Automation Hub", "אוטומציה שמחברת בין הפנייה לפעולה", "פנייה נכנסת יכולה לשמור פרטים, לפתוח משימה, לשלוח הודעה ולעדכן סטטוס בלי העתקות ידניות.", "4", "כלים מחוברים", "18", "פעולות שנחסכו"],
-      system: ["Operations System", "מערכת ניהול שנבנית לפי העבודה שלכם", "במקום להתאים את העסק לתוכנה מוכנה, בונים מסכים פשוטים סביב לקוחות, סטטוסים, קבצים ומשימות.", "6", "מסכי עבודה", "1", "מקום מרכזי"]
-    };
-
-    function setSolution(name) {
-      const item = solutionData[name];
-      document.getElementById("solutionMode").innerText = item[0];
-      document.getElementById("solutionTitle").innerText = item[1];
-      document.getElementById("solutionText").innerText = item[2];
-      document.getElementById("solutionStatA").innerText = item[3];
-      document.getElementById("solutionLabelA").innerText = item[4];
-      document.getElementById("solutionStatB").innerText = item[5];
-      document.getElementById("solutionLabelB").innerText = item[6];
-      document.querySelectorAll("[data-solution]").forEach((button) => button.classList.toggle("active", button.dataset.solution === name));
-    }
-const workdayModes = {
-      before: ["מצב נוכחי", "המידע מפוזר בין WhatsApp, שיחות, פתקים, קבצים וגיליונות. קשה לדעת מה פתוח, מי מחכה לתשובה ומה כבר טופל."],
-      after: ["עם FlowsBiz", "הפניות, הנתונים, המשימות והאוטומציות מתחברים לתהליך אחד ברור. בכל רגע יודעים מה פתוח, מה בטיפול ומה נסגר."]
-    };
-
-    function setWorkdayMode(mode) {
-        document.querySelectorAll("[data-usecase]").forEach((button) => {
-      button.addEventListener("click", () => setUsecase(button.dataset.usecase));
-    });
-
-    document.querySelectorAll("[data-workday-mode]").forEach((button) => {
-        button.classList.toggle("active", button.dataset.workdayMode === mode);
-      });
-      const timeline = document.getElementById("workdayTimeline");
-      if (timeline) {
-        timeline.classList.toggle("before-mode", mode === "before");
-        timeline.classList.toggle("after-mode", mode === "after");
-      }
-      document.querySelectorAll(".before-text").forEach((item) => item.classList.toggle("visible", mode === "before"));
-      document.querySelectorAll(".after-text").forEach((item) => item.classList.toggle("visible", mode === "after"));
-      const summary = workdayModes[mode];
-      document.getElementById("workdaySummaryLabel").innerText = summary[0];
-      document.getElementById("workdaySummaryText").innerText = summary[1];
-    }
-
-    const usecaseData = {
-      leads: ["פניות מסטטוסים וקמפיינים", "Lead flow", ["כניסה", "לקוח מגיע מסטטוס, מודעה או קישור"], ["סידור", "הפנייה נשמרת עם פרטים, מקור וסטטוס"], ["המשך", "נפתחת פעולה ברורה להמשך טיפול"], ["פחות", "פניות שנעלמות"], ["יותר", "מעקב אחרי מתעניינים"], ["ברור", "מי מחכה למה"]],
-      registration: ["הרשמות לקורסים וסדנאות", "Registration flow", ["הרשמה", "המשתתף משאיר פרטים ובוחר מועד"], ["אישור", "נשלחת הודעת אישור, קובץ מידע או קישור תשלום"], ["מעקב", "מי שלא השלים מסומן לתזכורת או שיחה"], ["מהיר", "אישור הרשמה"], ["מסודר", "רשימת משתתפים"], ["נוח", "תזכורות והשלמות"]],
-      sales: ["קטלוגים ומכירות", "Sales flow", ["עניין", "לקוח מבקש פרטים על מוצר, מחיר או קטלוג"], ["התאמה", "נשלח מידע רלוונטי ונשמר מה עניין אותו"], ["סגירה", "לקוח חם מסומן לשיחת המשך או להצעת מחיר"], ["מדויק", "מידע לפי עניין"], ["חכם", "סימון לקוחות חמים"], ["פשוט", "מעקב אחרי הצעות"]],
-      service: ["שירות ופניות חוזרות", "Service flow", ["בקשה", "לקוח פונה עם שאלה, שירות או תקלה"], ["פתיחה", "נפתחת פנייה עם נושא, דחיפות וסטטוס"], ["טיפול", "הפנייה עוברת לאדם הנכון ונשארת במעקב"], ["פחות", "שאלות שחוזרות"], ["יותר", "אחריות ברורה"], ["בטוח", "שום פנייה לא נשכחת"]]
-    };
-
-    function setUsecase(name) {
-      const item = usecaseData[name];
-      document.getElementById("usecaseTitle").innerText = item[0];
-      document.getElementById("usecaseMode").innerText = item[1];
-      document.getElementById("flowLabel1").innerText = item[2][0];
-      document.getElementById("flowStep1").innerText = item[2][1];
-      document.getElementById("flowLabel2").innerText = item[3][0];
-      document.getElementById("flowStep2").innerText = item[3][1];
-      document.getElementById("flowLabel3").innerText = item[4][0];
-      document.getElementById("flowStep3").innerText = item[4][1];
-      document.getElementById("resultA").innerText = item[5][0];
-      document.getElementById("resultALabel").innerText = item[5][1];
-      document.getElementById("resultB").innerText = item[6][0];
-      document.getElementById("resultBLabel").innerText = item[6][1];
-      document.getElementById("resultC").innerText = item[7][0];
-      document.getElementById("resultCLabel").innerText = item[7][1];
-      document.querySelectorAll("[data-usecase]").forEach((button) => button.classList.toggle("active", button.dataset.usecase === name));
-    }
-    const scenarios = {
-      lead: {
-        chat: [
-          ["out", "אשמח להירשם לסדנה הקרובה"],
-          ["in", "בשמחה. איך לשמור את השם שלך?"],
-          ["out", "דוד כהן"],
-          ["in", "הפנייה נשמרה ונשלח אליך אישור."]
-        ],
-        crm: [
-          ["דוד כהן · פנייה חדשה", "חדש"],
-          ["אישור נשלח ב-WhatsApp", "בוצע"],
-          ["הפנייה נוספה למעקב", "מעודכן"]
+    const beforeAfter = {
+      store: {
+        before: "לקוחות שואלים בהודעות מה יש, כמה עולה ומה במלאי. כל הזמנה נאספת ידנית.",
+        after: "הלקוח רואה את הקטלוג ומזמין לבד, ואתם מקבלים הזמנה מסודרת ומטפלים בה.",
+        rows: [
+          ["הצגת המוצרים", "שולחים תמונות ומחירים שוב ושוב, לכל לקוח בנפרד.", "קטלוג מסודר עם קטגוריות ועמוד לכל מוצר, זמין בכל שעה."],
+          ["קבלת הזמנה", "ההזמנה מפוזרת בין כמה הודעות, וצריך לחזור לברר פרטים.", "עגלה ותהליך הזמנה שאוספים את הפרטים בסדר קבוע."],
+          ["עדכון הקטלוג", "מחיר או מוצר חדש דורשים לעדכן ידנית בכמה מקומות.", "מעדכנים באזור הניהול, או מייבאים רשימה מאקסל."],
+          ["מעקב אחר הזמנות", "קשה לדעת מה נשלח ומה עדיין מחכה.", "רשימת הזמנות אחת עם סטטוס לכל הזמנה."]
         ]
       },
-      sync: {
-        chat: [
-          ["out", "אני רוצה לקבל את הקטלוג"],
-          ["in", "בשמחה. שולח לך קטלוג ושומר את פרטי הפנייה."],
-          ["in", "הקובץ נשלח, והפנייה סומנה למעקב."]
-        ],
-        crm: [
-          ["שרה לוי · בקשת קטלוג", "נשמר"],
-          ["פרטי הקשר נשמרו", "בוצע"],
-          ["קובץ PDF נשלח", "נשלח"]
+      crm: {
+        before: "המידע על כל אדם נמצא בגיליונות, בפתקים, בהודעות ובזיכרון של מי שטיפל.",
+        after: "לכל אדם כרטיס אחד, ולכל תהליך סטטוס, אחראי וצעד הבא.",
+        rows: [
+          ["מציאת מידע", "מחפשים בכמה קבצים ושואלים עמיתים מה קרה בפעם הקודמת.", "פותחים כרטיס ורואים פרטים, פעילות והיסטוריה."],
+          ["ניהול תהליך", "שלבים מתקדמים לפי מי שזוכר, ודברים נתקעים בלי שמרגישים.", "כל תהליך מתקדם בסטטוסים ברורים עם ציר זמן."],
+          ["הרשמות ונוכחות", "רשימות נרשמים מועתקות ביד, ונוכחות נרשמת על נייר.", "ההרשמה נכנסת ישר למערכת, והנוכחות מסומנת בכרטיס הסדנה."],
+          ["תמונת מצב", "כדי להפיק סיכום צריך לאסוף נתונים מכל המקומות.", "רואים במסך אחד מה פתוח, מי ממתין ומה נסגר."]
         ]
       },
-      service: {
-        chat: [
-          ["out", "אפשר לדבר עם נציג?"],
-          ["in", "כן. סימנתי את הפנייה להמשך טיפול ונציג יחזור אליך."],
-          ["in", "אפשר לצרף תיאור קצר כדי שהצוות יקבל את ההקשר המלא."]
-        ],
-        crm: [
-          ["משה רוזן · טיפול אישי", "דחוף"],
-          ["משימה נפתחה לטיפול", "פתוח"],
-          ["הודעת המשך נשלחה", "בוצע"]
+      learn: {
+        before: "דפי תרגול ובדיקה ידנית. התלמיד מגלה את הטעות כשכבר עבר לנושא הבא.",
+        after: "תרגול עם משוב מיידי, ומסך שמראה במה צריך להתחזק.",
+        rows: [
+          ["הכנת תרגול", "מדפיסים, מצלמים ומחלקים דפים, ומעדכנים קבצים ישנים.", "מנהלים מאגר שאלות אחד לפי נושא ורמת קושי."],
+          ["פתרון ומשוב", "התשובות נבדקות אחר כך, והמשוב מגיע מאוחר.", "משוב מיד אחרי כל תשובה, וסיכום טעויות בסוף."],
+          ["מבחנים", "מודדים זמן ידנית ובודקים כל מבחן בנפרד.", "מבחן בזמן קצוב עם ציון בסיומו."],
+          ["התקדמות", "קשה לדעת מה כל תלמיד כבר תרגל.", "אזור אישי ששומר את ההתקדמות."]
+        ]
+      },
+      wa: {
+        before: "מפרסמים בסטטוס, ואז עונים ידנית לכל אחד, שומרים אנשי קשר ומנסים לספור.",
+        after: "הקישור פותח שיחה אוטומטית, והתוצאות נאספות בלי עבודה ידנית.",
+        rows: [
+          ["פנייה מהסטטוס", "עשרות הודעות מגיעות יחד, ומי שמחכה יותר מדי נושר.", "מי ששולח את הודעת הקמפיין מתחיל מיד שיחה לפי השלבים שהגדרתם."],
+          ["שמירת אנשי קשר", "מבקשים לשמור, שולחים מספר ומקווים שזה קרה.", "שולחים את אנשי הקשר לשמירה ומבקשים אישור בלחיצת כפתור."],
+          ["איסוף פרטים", "מעתיקים שמות ותשובות מהשיחות לגיליון.", "שם, תשובות ותוצאה נשמרים ברשימה שאפשר לייצא לאקסל."],
+          ["מדידה", "לא ברור מאיפה הגיעו האנשים ואיפה עצרו.", "רואים נתונים לפי קישור ולפי שלב."]
         ]
       }
     };
 
-    function renderScenario(name) {
-      const scenario = scenarios[name];
-      const chat = document.getElementById("chatPane");
-      const crm = document.getElementById("crmPane");
-      chat.innerHTML = scenario.chat.map(([type, text]) => `<div class="bubble ${type === "out" ? "out" : ""}">${text}</div>`).join("");
-      crm.innerHTML = scenario.crm.map(([text, tag]) => `<div class="row"><span>${text}</span><span class="tag">${tag}</span></div>`).join("");
+    let baService = "store";
+    let baMode = "before";
+    function renderBeforeAfter() {
+      const data = beforeAfter[baService];
+      document.querySelectorAll("[data-ba]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.ba === baService)));
+      document.querySelectorAll("[data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === baMode)));
+      document.getElementById("baLabel").textContent = baMode === "before" ? "המצב המוכר" : "עם FlowsBiz";
+      document.getElementById("baSummary").textContent = data[baMode];
+      const timeline = document.getElementById("timeline");
+      timeline.classList.toggle("after", baMode === "after");
+      timeline.innerHTML = data.rows.map(([title, before, after]) =>
+        `<article class="t-item"><div class="t-card"><h3>${title}</h3><p>${baMode === "before" ? before : after}</p></div></article>`
+      ).join("");
     }
-
-    document.querySelectorAll("[data-solution]").forEach((button) => {
-      button.addEventListener("click", () => setSolution(button.dataset.solution));
-    });
-    document.querySelectorAll("[data-usecase]").forEach((button) => {
-      button.addEventListener("click", () => setUsecase(button.dataset.usecase));
-    });
-
-    document.querySelectorAll("[data-workday-mode]").forEach((button) => {
-      button.addEventListener("click", () => setWorkdayMode(button.dataset.workdayMode));
-    });
-
-    document.querySelectorAll("[data-flow]").forEach((button) => {
-      button.addEventListener("click", () => renderScenario(button.dataset.flow));
-    });
+    document.querySelectorAll("[data-ba]").forEach((b) => b.addEventListener("click", () => { baService = b.dataset.ba; renderBeforeAfter(); }));
+    document.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => { baMode = b.dataset.mode; renderBeforeAfter(); }));
+    renderBeforeAfter();
   </script>
 </body>
 </html>
-
-
-
-
-
-
-
-
-
-
-
-
