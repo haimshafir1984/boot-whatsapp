@@ -191,5 +191,17 @@ let current = {
   assert.strictEqual(sharedClient.metaPhoneNumberId, '111111111111111', 'the shared phone number id is recorded on the client too, exactly as before this feature');
   assert.strictEqual(sharedClient.metaDisplayPhoneNumber, '972529771002');
 
+  // Deleting a client must remove its database too. Route names are the ones Dokploy v0.30.2 exposes
+  // (databases use `remove`, applications and domains use `delete`), so a wrong name fails here.
+  calls.length = 0;
+  const deletion = await provisioner.deleteClientResources(current);
+  assert.deepStrictEqual(
+    calls.map((call) => call.route),
+    ['domain.delete', 'mounts.remove', 'postgres.remove', 'application.delete'],
+  );
+  assert.deepStrictEqual(calls.find((call) => call.route === 'postgres.remove').body, { postgresId: current.dokployPostgresId });
+  assert(deletion.deleted.includes('postgres'), 'the database should be reported as deleted');
+  assert.deepStrictEqual(deletion.warnings, []);
+
   console.log('Dokploy PostgreSQL provisioning regression passed.');
 })();

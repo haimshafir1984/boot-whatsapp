@@ -333,7 +333,8 @@ export class DokployProvisioner {
       await remove('mount', 'mounts.remove', { mountId: client.dokployMountId });
     }
     if (client.dokployPostgresId) {
-      await remove('postgres', 'postgres.delete', { postgresId: client.dokployPostgresId });
+      // Dokploy names this procedure `remove` for databases (`delete` does not exist and would leave the database running).
+      await remove('postgres', 'postgres.remove', { postgresId: client.dokployPostgresId });
     }
     if (client.dokployApplicationId) {
       await remove('application', 'application.delete', { applicationId: client.dokployApplicationId });
