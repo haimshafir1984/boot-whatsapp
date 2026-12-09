@@ -239,7 +239,7 @@ td.me-col{border-bottom-color:rgba(255,255,255,.12)}
 .pilot .eb{color:var(--peach)}.pilot li svg{stroke:var(--peach)}.pilot .btn{background:var(--peach);color:#1b1330}
 .contact .pts svg{stroke:var(--warm)}
 .sign{margin:20px 0 0;font-family:var(--hand);font-size:25px;line-height:1.25;color:var(--warm-t);rotate:-2deg;max-width:22ch}
-form.lead .ok .btn{margin-top:16px}
+form.lead .ok .btn{margin-top:16px}form.lead [hidden]{display:none!important}
 footer .logo em{color:var(--peach)}
 @media (max-width:960px){.stk{grid-template-columns:1fr;gap:20px;padding:28px;position:static;min-height:0}.hand{display:block;margin:2px 0 0}}
 @media (max-width:760px){.swipe{display:block}}
@@ -456,10 +456,12 @@ footer .logo em{color:var(--peach)}
   <label>שם מלא<input name="name" autocomplete="name" required placeholder="איך קוראים לכם?"></label>
   <label>טלפון<input name="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="05X-XXXXXXX" dir="ltr" style="text-align:right"></label>
   <fieldset><legend>מה מעניין אתכם?</legend><div class="chips"><label><input type="radio" name="need" value="אתרי מכירה" checked><span>אתרי מכירה</span></label><label><input type="radio" name="need" value="מערכת מותאמת אישית"><span>מערכת מותאמת</span></label><label><input type="radio" name="need" value="מערכת CRM"><span>CRM</span></label><label><input type="radio" name="need" value="לא בטוח"><span>עוד לא בטוח</span></label></div></fieldset>
+  <fieldset><legend>איך עדיף ליצור קשר?</legend><div class="chips"><label><input type="radio" name="via" value="וואטסאפ" checked><span>וואטסאפ</span></label><label><input type="radio" name="via" value="שיחת טלפון"><span>שיחת טלפון</span></label></div></fieldset>
   <label>כמה מילים על העסק <i>(לא חובה)</i><textarea name="msg" rows="2"></textarea></label>
-  <button class="btn" type="submit"><span>המשך לשליחה בוואטסאפ</span><span class="ar" aria-hidden="true">←</span></button>
-  <small>הפרטים לא נשמרים באתר. הם נכנסים להודעת וואטסאפ שאתם שולחים בעצמכם. <a href="/privacy.html">מדיניות פרטיות</a></small>
-  <div class="ok" role="status" aria-live="polite"><b>ההודעה מוכנה, ועוד לא נשלחה</b><p>לחצו כדי לפתוח את וואטסאפ, ושם לחצו על שליחה.</p><a class="btn" id="waSend" target="_blank" rel="noopener" href="https://wa.me/972504213243">פתיחת וואטסאפ</a></div>
+  <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+  <button class="btn" type="submit"><span id="sendLbl">שליחה</span><span class="ar" aria-hidden="true">←</span></button>
+  <small>הפרטים נשמרים אצלי כדי לחזור אליכם, ולא מועברים הלאה. <a href="/privacy.html">מדיניות פרטיות</a></small>
+  <div class="ok" role="status" aria-live="polite"><b>קיבלתי, תודה!</b><p id="okWa">כדי שזה יגיע אליי מהר, אפשר גם לשלוח את הפרטים בוואטסאפ.</p><p id="okTel" hidden>אחזור אליכם לשיחת טלפון בהקדם.</p><a class="btn" id="waSend" target="_blank" rel="noopener" href="https://wa.me/972504213243">פתיחת וואטסאפ</a></div>
 </form></div>
 </div></section>
 </main>
@@ -473,6 +475,7 @@ footer .logo em{color:var(--peach)}
 <script>
 (function(){
     const WA_NUMBER = "972504213243";
+  const LEADS_URL = ""; /* כתובת ה-Web App של Google Apps Script */
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
   const nav = document.getElementById('nav');
@@ -497,7 +500,10 @@ footer .logo em{color:var(--peach)}
     f.addEventListener('submit',e=>{ e.preventDefault();
       if(nm && !nm.value.trim()){nm.setCustomValidity('נשמח לדעת איך לפנות אליכם');nm.reportValidity();nm.addEventListener('input',()=>nm.setCustomValidity(''),{once:true});return}
       if(!telOk(tel.value)){tel.setCustomValidity('מספר הטלפון לא נראה תקין');tel.reportValidity();return}
-      const need=f.querySelector('[name=need]:checked'), msg=f.querySelector('[name=msg]').value.trim();
+      const need=f.querySelector('[name=need]:checked'), msg=f.querySelector('[name=msg]').value.trim(), via=f.querySelector('[name=via]:checked').value, wa=via==='וואטסאפ';
+  if(f.querySelector('[name=website]').value){f.classList.add('sent');return}
+  if(LEADS_URL){try{fetch(LEADS_URL,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({name:nm.value.trim(),phone:tel.value.trim(),need:need?need.value:'',via:via,msg:msg,page:location.href})}).catch(()=>{})}catch(_){}}
+  f.querySelector('#okWa').hidden=!wa; f.querySelector('#okTel').hidden=wa; f.querySelector('#waSend').hidden=!wa;
       const text=['היי, הגעתי מהאתר','שם: '+nm.value.trim(),'טלפון: '+tel.value.trim(),need?'מעניין אותי: '+need.value:'',msg?'על העסק: '+msg:''].filter(Boolean).join('\n');
       f.querySelector('#waSend').href='https://wa.me/'+WA_NUMBER+'?text='+encodeURIComponent(text);
       f.classList.add('sent');
