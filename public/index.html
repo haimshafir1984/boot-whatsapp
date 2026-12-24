@@ -2388,7 +2388,7 @@
           <button class="btn-icon btn-edit" onclick="openEditModal('${c.id}')" title="עריכה">✏️</button>
           <button class="btn-icon btn-edit" onclick="duplicateCampaign('${c.id}')" title="שכפול קמפיין">⧉</button>
           <button class="btn-icon btn-delete" onclick="resetCampaignData('${c.id}')" title="איפוס נתוני הקמפיין">איפוס נתונים</button>
-          <button class="btn-icon btn-delete" onclick="deleteCampaign('${c.id}', '${esc(c.name)}')" title="מחק">🗑</button>
+          <button class="btn-icon btn-delete" data-name="${esc(c.name)}" onclick="deleteCampaign('${c.id}', this.dataset.name)" title="מחק">🗑</button>
         </div>
       </div>
     `;
