@@ -3231,6 +3231,19 @@ export class Storage {
     return this.data.campaigns[idx];
   }
 
+  /** Several campaign patches in ONE write (all or nothing in memory, one persist). Unknown ids are skipped. Returns how many were applied. */
+  updateCampaignsBatch(items: ReadonlyArray<{ id: string; patch: Partial<Omit<Campaign, 'id'>> }>): number {
+    let applied = 0;
+    for (const { id, patch } of items) {
+      const idx = this.data.campaigns.findIndex((c) => c.id === id);
+      if (idx === -1) continue;
+      this.data.campaigns[idx] = { ...this.data.campaigns[idx], ...patch };
+      applied += 1;
+    }
+    if (applied) this.persist(['campaigns']);
+    return applied;
+  }
+
   deleteCampaign(id: string): boolean {
     const before = this.data.campaigns.length;
     this.data.campaigns = this.data.campaigns.filter((c) => c.id !== id);

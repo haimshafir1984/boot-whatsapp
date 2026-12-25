@@ -2387,6 +2387,7 @@
           </button>
           <button class="btn-icon btn-edit" onclick="openEditModal('${c.id}')" title="עריכה">✏️</button>
           <button class="btn-icon btn-edit" onclick="duplicateCampaign('${c.id}')" title="שכפול קמפיין">⧉</button>
+          ${list.length > 1 ? `<button class="btn-icon btn-edit" onclick="openApplyToOthers('${c.id}')" title="להחיל את ההגדרות של הקמפיין הזה על הקמפיינים האחרים (השם ומשפט הטריגר נשארים)">החל על כולם</button>` : ''}
           <button class="btn-icon btn-delete" onclick="resetCampaignData('${c.id}')" title="איפוס נתוני הקמפיין">איפוס נתונים</button>
           <button class="btn-icon btn-delete" data-name="${esc(c.name)}" onclick="deleteCampaign('${c.id}', this.dataset.name)" title="מחק">🗑</button>
         </div>
@@ -2680,6 +2681,97 @@
     }
     if (data.warning) alert(data.warning);
     loadCampaigns();
+  }
+
+  // ── Apply one campaign's settings to the others ─────────────────────────────
+  // Same wording as CAMPAIGN_SYNC_SECTIONS in src/campaignSync.ts (that file decides what each part contains).
+  const APPLY_SECTIONS = [
+    ['flow', 'זרימה ושאלות (השלבים, ההמתנות וההודעות על תשובה לא תקינה)'],
+    ['completion', 'הודעת סיום, קישורים, קבצים והודעות המשך'],
+    ['name', 'בקשת שם (נוסח, זמן המתנה והודעת פתיחה)'],
+    ['contactCard', 'כרטיס איש קשר'],
+    ['handoff', 'העברה לנציג אנושי'],
+    ['groupJoin', 'הצטרפות לקבוצה'],
+  ];
+
+  function openApplyToOthers(sourceId) {
+    if (!canEditCampaigns()) return;
+    const source = lastCampaigns.find(campaign => campaign.id === sourceId);
+    const others = lastCampaigns.filter(campaign => campaign.id !== sourceId);
+    if (!source || !others.length) { alert('אין קמפיינים אחרים להחיל עליהם.'); return; }
+    const existing = document.getElementById('applyOthersOverlay');
+    if (existing) existing.remove();
+
+    const overlay = document.createElement('div');
+    overlay.id = 'applyOthersOverlay';
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:3000;display:flex;align-items:center;justify-content:center;padding:16px;';
+    const box = document.createElement('div');
+    box.dir = 'rtl';
+    box.style.cssText = 'background:#fff;border-radius:12px;max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:20px;line-height:1.5;';
+    const row = (value, label, group) => `<label style="display:flex;gap:8px;align-items:flex-start;padding:4px 0;cursor:pointer"><input type="checkbox" data-group="${group}" value="${esc(value)}" checked style="margin-top:4px"><span>${esc(label)}</span></label>`;
+    box.innerHTML = `
+      <h3 style="margin:0 0 6px">החלה על הקמפיינים האחרים</h3>
+      <div style="color:#4b5563;font-size:.9rem;margin-bottom:12px">ההגדרות של <b>${esc(source.name)}</b> יועתקו לקמפיינים שתבחרו. <b>השם, משפט הטריגר והסיומת של כל קמפיין נשארים כמו שהם</b>, וגם ההפעלה והתאריכים שלו.</div>
+      <div style="font-weight:700;margin:8px 0 2px">מה להעתיק</div>
+      ${APPLY_SECTIONS.map(([id, label]) => row(id, label, 'section')).join('')}
+      <div style="font-weight:700;margin:12px 0 2px">לאילו קמפיינים</div>
+      ${others.map(campaign => row(campaign.id, campaign.name, 'target')).join('')}
+      <div id="applyOthersMsg" style="color:#b91c1c;font-size:.85rem;min-height:18px;margin-top:8px"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-start;margin-top:8px">
+        <button type="button" id="applyOthersGo" class="btn-icon btn-edit" style="padding:8px 16px;font-weight:700">החל</button>
+        <button type="button" id="applyOthersCancel" class="btn-icon">ביטול</button>
+      </div>`;
+    overlay.appendChild(box);
+    document.body.appendChild(overlay);
+
+    const picked = group => [...box.querySelectorAll(`input[data-group="${group}"]:checked`)].map(input => input.value);
+    const close = () => overlay.remove();
+    document.getElementById('applyOthersCancel').onclick = close;
+    overlay.addEventListener('click', event => { if (event.target === overlay) close(); });
+    const setMsg = text => { document.getElementById('applyOthersMsg').textContent = text; };
+
+    document.getElementById('applyOthersGo').onclick = async () => {
+      const sections = picked('section');
+      const targetIds = picked('target');
+      if (!sections.length) { setMsg('בחרו לפחות חלק אחד להעתקה.'); return; }
+      if (!targetIds.length) { setMsg('בחרו לפחות קמפיין אחד.'); return; }
+      setMsg('');
+      const goButton = document.getElementById('applyOthersGo');
+      goButton.disabled = true;
+      const post = async extra => {
+        const res = await fetch(`/api/campaigns/${encodeURIComponent(sourceId)}/apply-to-others`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sections, targetIds, ...extra }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'ההחלה נכשלה');
+        return data;
+      };
+      try {
+        const plan = await post({ dryRun: true });
+        const changing = plan.targets.filter(target => target.changedSections.length);
+        if (!changing.length) { setMsg('כל הקמפיינים שנבחרו כבר זהים לקמפיין הזה בחלקים שנבחרו. לא שונה דבר.'); goButton.disabled = false; return; }
+        const same = plan.targets.length - changing.length;
+        const lines = changing.map(target => '• ' + target.name).join('\n');
+        const ok = confirm(`להחיל את ההגדרות של "${source.name}" על ${changing.length} קמפיינים?\n\n${lines}\n\n` +
+          (same ? `${same} קמפיינים נוספים כבר זהים ולא ישתנו.\n` : '') +
+          'משפט הטריגר, השם והסיומת של כל קמפיין נשארים. הפעולה לא ניתנת לביטול אוטומטי.');
+        if (!ok) { goButton.disabled = false; return; }
+        const live = changing.reduce((sum, target) => sum + (target.activeConversations || 0), 0);
+        let endActiveConversations = false;
+        if (live > 0 && sections.includes('flow')) {
+          endActiveConversations = confirm(`יש ${live} שיחות פעילות בקמפיינים שישתנו.\n\nאישור = לסיים אותן (המשתתפות יתחילו מחדש בשליחת הטריגר).\nביטול = להשאיר אותן פתוחות (הן ימשיכו לפי הזרימה החדשה).`);
+        }
+        const done = await post({ endActiveConversations });
+        close();
+        await loadCampaigns();
+        alert(`עודכנו ${done.updated} קמפיינים.` + (done.endedConversations ? ` הסתיימו ${done.endedConversations} שיחות פעילות.` : ''));
+      } catch (err) {
+        setMsg(err?.message || 'ההחלה נכשלה');
+        goButton.disabled = false;
+      }
+    };
   }
 
   async function duplicateCampaign(id) {

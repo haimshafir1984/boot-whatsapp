@@ -440,6 +440,12 @@ class ConversationStateManager {
     return touched.length;
   }
 
+  countByCampaign(campaignId: string): number {
+    let count = 0;
+    for (const state of this.map.values()) if (state.campaignId === campaignId) count += 1;
+    return count;
+  }
+
   removeByCampaign(campaignId: string): number {
     const touched: string[] = [];
     for (const [jid, state] of this.map.entries()) {

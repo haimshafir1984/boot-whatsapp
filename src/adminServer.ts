@@ -8,6 +8,7 @@ import { mountVcfLinkRoutes } from './vcfLink';
 import { decideGatewayButton, interactiveReplyId, loadGatewayButtonKeys, loadClientButtonKeys, verifyClientButton } from './buttonVerify';
 import { deriveRouteKey, isV1ButtonId } from './buttonToken';
 import { buttonLeaseValidUntil, grantButtonLease, leasePushIntervalMs, leaseTtlMs } from './buttonLease';
+import { changedSyncSections, mergeSyncSections, parseCampaignSyncSections, CAMPAIGN_SYNC_SECTIONS } from './campaignSync';
 import { buildCostReport, computeMessageUsage, costFilePeriods, readUsagePrices, type ClientUsageInput, type MessageUsage } from './messageUsage';
 import { ButtonReadinessReport, buttonIssuanceEnabled, buttonReadinessReport, oversizedButtonOptions, routeKeyFingerprint } from './buttonIssuer';
 import express from 'express';
@@ -6183,6 +6184,58 @@ export function startAdminServer(storage: Storage): import('http').Server {
     }
 
     res.status(201).json(campaign);
+  });
+
+  // "Define it once, apply it to every link": copies chosen parts of THIS campaign's conversation onto the other campaigns of the client.
+  // Name, trigger, suffix, active flag and schedule of the targets are never touched (src/campaignSync.ts). `dryRun` only reports the plan.
+  app.post('/api/campaigns/:id/apply-to-others', requireWritableClient, (req, res) => {
+    const source = storage.getCampaigns().find((campaign) => campaign.id === String(req.params.id));
+    if (!source) {
+      res.status(404).json({ error: 'קמפיין לא נמצא' });
+      return;
+    }
+    const sections = parseCampaignSyncSections(req.body?.sections);
+    if (!sections.length) {
+      res.status(400).json({ error: 'בחרו לפחות חלק אחד להחלה.' });
+      return;
+    }
+    const wanted = Array.isArray(req.body?.targetIds) ? new Set((req.body.targetIds as unknown[]).map(String)) : null;
+    const sourceConversation = storage.getCampaignConversationSettings(source);
+    if (rejectOversizedButtonIds(sourceConversation, res)) return;
+
+    const plan: Array<{ id: string; name: string; after: CampaignConversationSettings; changed: ReturnType<typeof changedSyncSections> }> = [];
+    for (const target of storage.getCampaigns()) {
+      if (target.id === source.id) continue;
+      if (wanted && !wanted.has(target.id)) continue;
+      const before = storage.getCampaignConversationSettings(target);
+      const after = conversationSettings(mergeSyncSections(before, sourceConversation, sections), before);
+      const cycleError = autoAdvanceCycleError(after);
+      if (cycleError) {
+        res.status(400).json({ error: `${cycleError} (בקמפיין "${target.name}". שום קמפיין לא עודכן.)` });
+        return;
+      }
+      plan.push({ id: target.id, name: target.name, after, changed: changedSyncSections(before, after, sections) });
+    }
+    const targets = plan.map((item) => ({
+      id: item.id,
+      name: item.name,
+      changedSections: item.changed,
+      activeConversations: conversationState.countByCampaign(item.id),
+    }));
+    const sectionLabels = Object.fromEntries(sections.map((section) => [section, CAMPAIGN_SYNC_SECTIONS[section].label]));
+    if (req.body?.dryRun === true) {
+      res.json({ dryRun: true, sections, sectionLabels, targets });
+      return;
+    }
+
+    const toWrite = plan.filter((item) => item.changed.length > 0);
+    // One write for all of them: either every changed campaign is updated or (on a validation error above) none.
+    storage.updateCampaignsBatch(toWrite.map((item) => ({ id: item.id, patch: { conversation: item.after } })));
+    let endedConversations = 0;
+    if (req.body?.endActiveConversations === true) {
+      for (const item of toWrite) endedConversations += conversationState.removeByCampaign(item.id);
+    }
+    res.json({ ok: true, sections, updated: toWrite.length, unchanged: plan.length - toWrite.length, endedConversations, targets });
   });
 
   app.put('/api/campaigns/:id', requireWritableClient, async (req, res) => {
