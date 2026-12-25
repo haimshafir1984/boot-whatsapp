@@ -209,6 +209,41 @@ export function priceUsage(counts: Pick<UsageCounts, 'deliveredService' | 'deliv
   return round6(counts.deliveredService * prices.serviceUsd + counts.deliveredTemplate * prices.templateUsd);
 }
 
+// ─── cost "files" (per-client checkpoints) ────────────────────────────────────
+//
+// The owner can close the running count of one client ("create a new file") to hand a cost figure to the client before her campaign
+// ended. Nothing is deleted: a checkpoint is only a timestamp, and the messages stay in the client's outbox. File 1 runs from the start
+// of the data to the first checkpoint, file 2 from the first to the second, ..., and the last file is open-ended (the current one).
+
+export interface CostFilePeriod {
+  /** 1-based. */
+  index: number;
+  fromIso: string | null;
+  toIso: string | null;
+  /** The open-ended, last file: the one still counting. */
+  current: boolean;
+}
+
+/** Valid, distinct checkpoints in ascending order. Anything that is not a parseable date is dropped. */
+export function normalizeCostCheckpoints(raw: ReadonlyArray<unknown> | undefined): string[] {
+  const times = new Set<number>();
+  for (const value of raw ?? []) {
+    const ms = Date.parse(String(value ?? ''));
+    if (Number.isFinite(ms)) times.add(ms);
+  }
+  return [...times].sort((a, b) => a - b).map((ms) => new Date(ms).toISOString());
+}
+
+/** All files of a client, oldest first. No checkpoints = a single open file that covers everything. */
+export function costFilePeriods(checkpoints: ReadonlyArray<unknown> | undefined): CostFilePeriod[] {
+  const marks = normalizeCostCheckpoints(checkpoints);
+  const periods: CostFilePeriod[] = [];
+  for (let i = 0; i <= marks.length; i += 1) {
+    periods.push({ index: i + 1, fromIso: i === 0 ? null : marks[i - 1], toIso: i === marks.length ? null : marks[i], current: i === marks.length });
+  }
+  return periods;
+}
+
 /** What one client reported, as the admin receives it. */
 export interface ClientUsageInput {
   clientId: string;
@@ -218,6 +253,8 @@ export interface ClientUsageInput {
   billed: boolean;
   usage: MessageUsage | null;
   error?: string;
+  /** All cost files of this client (see costFilePeriods); the last one is the current one. */
+  files?: CostFilePeriod[];
 }
 
 export interface CostCampaignRow extends UsageCampaignRow {
@@ -235,6 +272,8 @@ export interface CostClientRow {
   costUsd: number;
   costPerParticipantUsd: number | null;
   campaigns: CostCampaignRow[];
+  /** Cost files of this client, oldest first (the last one is current). */
+  files: CostFilePeriod[];
 }
 export interface CostReport {
   prices: UsagePrices;
@@ -263,6 +302,7 @@ export function buildCostReport(inputs: ReadonlyArray<ClientUsageInput>, prices:
       clients.push({
         clientId: input.clientId, clientName: input.clientName, disabled: input.disabled, billed: input.billed,
         reachable: false, error: input.error, totals: emptyCounts(), costUsd: 0, costPerParticipantUsd: null, campaigns: [],
+        files: input.files ?? costFilePeriods(undefined),
       });
       continue;
     }
@@ -276,6 +316,7 @@ export function buildCostReport(inputs: ReadonlyArray<ClientUsageInput>, prices:
     clients.push({
       clientId: input.clientId, clientName: input.clientName, disabled: input.disabled, billed: input.billed,
       reachable: true, totals: usage.totals, costUsd, costPerParticipantUsd: perParticipant(costUsd, usage.totals.participants), campaigns,
+      files: input.files ?? costFilePeriods(undefined),
     });
     cost += costUsd;
     for (const key of ['delivered', 'deliveredTemplate', 'deliveredService', 'sentOnly', 'failed', 'participants'] as const) total[key] += usage.totals[key];

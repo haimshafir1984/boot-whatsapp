@@ -83,6 +83,9 @@ export interface ManagedClient {
   dokployPostgresDatabaseUser?: string;
   dokployPostgresDatabasePassword?: string;
   provisioningError?: string;
+  /** Message-cost report: instants (ISO) at which the owner closed the running count and started a new "file". Ascending; nothing is
+   * deleted, the messages stay in the client's outbox (see costFilePeriods in messageUsage.ts). */
+  costCheckpoints?: string[];
   createdAt: string;
 }
 
@@ -313,6 +316,14 @@ export class OwnerStorage {
     const next = this.clients.map((client, i) => (i === index ? updated : client));
     this.persistClients(next);
     return { ...updated };
+  }
+
+  /** Starts a new cost file for the client: records "now" as a checkpoint. Returns null for an unknown client. */
+  addCostCheckpoint(id: string, nowMs: number = Date.now()): ManagedClient | null {
+    const client = this.clients.find((item) => item.id === id);
+    if (!client) return null;
+    const checkpoints = [...(client.costCheckpoints ?? []), new Date(nowMs).toISOString()];
+    return this.updateClient(id, { costCheckpoints: checkpoints });
   }
 
   deleteClient(id: string): boolean {

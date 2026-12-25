@@ -46,6 +46,11 @@
     .badge.free { background: #dcfce7; color: #166534; }
     button.dl { margin-right: 8px; padding: 2px 10px; font-size: .75rem; font-weight: 600; border-radius: 6px; border: 1px solid #1d4ed8; background: #fff; color: #1d4ed8; cursor: pointer; }
     button.dl:disabled { opacity: .4; cursor: not-allowed; }
+    button.newfile { margin-right: 8px; padding: 2px 10px; font-size: .75rem; font-weight: 600; border-radius: 6px; border: 1px solid #16a34a; background: #fff; color: #166534; cursor: pointer; }
+    .fileinfo { color: #6b7280; font-size: .76rem; font-weight: 400; display: block; margin-top: 2px; }
+    tr.files td { background: #f3f4f6; font-size: .78rem; color: #374151; padding: 8px 12px 8px 34px; }
+    tr.files button { margin: 2px 0 2px 6px; border: 1px solid #d1d5db; background: #fff; border-radius: 99px; padding: 3px 10px; font-size: .75rem; cursor: pointer; }
+    tr.files button.cur { background: #111827; color: #fff; border-color: #111827; }
     .muted { color: #9ca3af; }
     .actions { display: flex; gap: 8px; margin: 14px 0; }
     .actions button { border: 1px solid #d1d5db; background: #fff; border-radius: 7px; padding: 8px 12px; cursor: pointer; font-size: .84rem; }
@@ -70,6 +75,7 @@
       <button data-p="month" class="on">החודש</button>
       <button data-p="lastmonth">חודש שעבר</button>
       <button data-p="all">הכול</button>
+      <button data-p="file" title="לכל לקוחה, מאז שנוצר לה קובץ חדש בפעם האחרונה">קובץ נוכחי</button>
       <span class="sep"></span>
       <input type="date" id="fromDate" aria-label="מתאריך" />
       <input type="date" id="toDate" aria-label="עד תאריך (כולל)" />
@@ -88,6 +94,7 @@
     const TZ = 'Asia/Jerusalem';
     let report = null;
     let lastRange = '';
+    let lastOpts = {};
     const expanded = new Set();
 
     function el(tag, props, children) {
@@ -136,6 +143,26 @@
     const usdSmall = (v) => (v === null || v === undefined ? '—' : '$' + v.toFixed(4));
     const ils = (v, rate) => (rate ? ' (≈ ₪' + (v * rate >= 100 ? (v * rate).toFixed(0) : (v * rate).toFixed(2)) + ')' : '');
 
+    const fmtMoment = (iso) => new Date(iso).toLocaleString('he-IL', { timeZone: TZ, day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+    function fileLabel(file) {
+      return 'קובץ ' + file.index + (file.current ? ' (נוכחי)' : '') + ': ' + (file.fromIso ? fmtMoment(file.fromIso) : 'מההתחלה') + (file.toIso ? ' - ' + fmtMoment(file.toIso) : ' ואילך');
+    }
+
+    async function createNewFile(client) {
+      const message = 'ליצור קובץ חדש עבור "' + client.clientName + '"?\n\nהספירה של הקובץ הנוכחי נסגרת עכשיו וממשיכה בקובץ חדש מאפס. שום דבר לא נמחק, והקובץ הישן נשאר זמין.';
+      if (!confirm(message)) return;
+      try {
+        const response = await fetch('/owner/api/clients/' + encodeURIComponent(client.clientId) + '/cost-file', { method: 'POST' });
+        if (response.status === 401) { location.href = '/owner/login'; return; }
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(body.error || ('HTTP ' + response.status));
+        expanded.add(client.clientId);
+        await load(lastRangeObj, lastRange, lastOpts);
+      } catch (err) {
+        document.getElementById('error').textContent = 'שגיאה ביצירת קובץ חדש: ' + (err && err.message || err);
+      }
+    }
+
     function card(label, value, hint) {
       return el('div', { class: 'card' }, [el('div', { class: 'label', text: label }), el('div', { class: 'value', text: value }), hint ? el('div', { class: 'hint', text: hint }) : null]);
     }
@@ -175,12 +202,18 @@
         const dl = el('button', { class: 'dl', type: 'button', title: 'הורדת הנתונים של ' + client.clientName + ' כ-CSV', text: 'הורדה' });
         dl.disabled = !client.reachable;
         dl.addEventListener('click', (event) => { event.stopPropagation(); downloadCsv([client], client.clientName); });
+        const nf1 = el('button', { class: 'newfile', type: 'button', title: 'סוגר את הספירה של ' + client.clientName + ' וממשיך בקובץ חדש. הקובץ הישן לא נמחק.', text: 'קובץ חדש' });
+        nf1.disabled = !client.reachable;
+        nf1.addEventListener('click', (event) => { event.stopPropagation(); createNewFile(client); });
+        const curFile = client.files && client.files[client.files.length - 1];
         const nameCell = el('td', null, [
           (open ? '▾ ' : '▸ ') + client.clientName,
           dl,
+          nf1,
           client.disabled ? el('span', { class: 'badge', text: 'מושבתת' }) : null,
           !client.billed ? el('span', { class: 'badge free', text: 'לא Meta - ללא חיוב' }) : null,
           !client.reachable ? el('span', { class: 'badge bad', text: 'לא זמינה' + (client.error ? ': ' + client.error : '') }) : null,
+          report.mode === 'currentFile' && curFile ? el('span', { class: 'fileinfo', text: fileLabel(curFile) }) : null,
         ]);
         const row = el('tr', { class: 'client' }, [
           nameCell,
@@ -192,6 +225,15 @@
         row.addEventListener('click', () => { if (open) expanded.delete(client.clientId); else expanded.add(client.clientId); render(); });
         body.append(row);
         if (open) {
+          if (client.files && client.files.length > 1) {
+            const cell = el('td', { colspan: '5' }, [el('span', { text: 'קבצים: ' })]);
+            for (const file of client.files) {
+              const b = el('button', { type: 'button', text: fileLabel(file), class: file.current ? 'cur' : '' });
+              b.addEventListener('click', (event) => { event.stopPropagation(); openFile(client, file); });
+              cell.append(b);
+            }
+            body.append(el('tr', { class: 'files' }, [cell]));
+          }
           if (!client.campaigns.length) body.append(el('tr', { class: 'camp' }, [el('td', { class: 'muted', text: 'אין הודעות בטווח' }), el('td'), el('td'), el('td'), el('td')]));
           for (const camp of client.campaigns) {
             body.append(el('tr', { class: 'camp' }, [
@@ -209,13 +251,18 @@
     }
 
     // ── loading ────────────────────────────────────────────────────────────────────
-    async function load(range, label) {
+    let lastRangeObj = { from: null, to: null };
+    async function load(range, label, opts) {
+      opts = opts || {};
+      lastRangeObj = range; lastOpts = opts;
       document.getElementById('error').textContent = '';
       document.getElementById('status').textContent = 'טוען נתונים מכל הלקוחות...';
       document.getElementById('csv').disabled = true;
       const query = new URLSearchParams();
       if (range.from) query.set('from', new Date(range.from).toISOString());
       if (range.to) query.set('to', new Date(range.to).toISOString());
+      if (opts.files) query.set('files', opts.files);
+      if (opts.clientId) query.set('clientId', opts.clientId);
       lastRange = label;
       try {
         const response = await fetch('/owner/api/usage?' + query.toString());
@@ -232,10 +279,18 @@
       }
     }
 
+    // Opens one cost file of one client (an earlier file, or its current one) - only that client is shown.
+    function openFile(client, file) {
+      for (const b of document.querySelectorAll('#presets button[data-p]')) b.classList.remove('on');
+      expanded.add(client.clientId);
+      load({ from: file.fromIso ? Date.parse(file.fromIso) : null, to: file.toIso ? Date.parse(file.toIso) : null }, client.clientName + ' - ' + fileLabel(file), { clientId: client.clientId });
+    }
+
     document.getElementById('presets').addEventListener('click', (event) => {
       const button = event.target.closest('button[data-p]');
       if (!button) return;
       for (const b of document.querySelectorAll('#presets button[data-p]')) b.classList.toggle('on', b === button);
+      if (button.dataset.p === 'file') { load({ from: null, to: null }, 'קובץ נוכחי', { files: 'current' }); return; }
       load(rangeFor(button.dataset.p), button.textContent.trim());
     });
     document.getElementById('goCustom').addEventListener('click', () => {

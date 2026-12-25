@@ -8,7 +8,7 @@ import { mountVcfLinkRoutes } from './vcfLink';
 import { decideGatewayButton, interactiveReplyId, loadGatewayButtonKeys, loadClientButtonKeys, verifyClientButton } from './buttonVerify';
 import { deriveRouteKey, isV1ButtonId } from './buttonToken';
 import { buttonLeaseValidUntil, grantButtonLease, leasePushIntervalMs, leaseTtlMs } from './buttonLease';
-import { buildCostReport, computeMessageUsage, readUsagePrices, type ClientUsageInput, type MessageUsage } from './messageUsage';
+import { buildCostReport, computeMessageUsage, costFilePeriods, readUsagePrices, type ClientUsageInput, type MessageUsage } from './messageUsage';
 import { ButtonReadinessReport, buttonIssuanceEnabled, buttonReadinessReport, oversizedButtonOptions, routeKeyFingerprint } from './buttonIssuer';
 import express from 'express';
 import { hasCampaignWork, stopCampaignWork } from './campaignWork';
@@ -3211,24 +3211,34 @@ export function startAdminServer(storage: Storage): import('http').Server {
   });
 
   // What each client (and each of its campaigns / links) cost in Meta message charges. Read-only: asks every client for its counts.
+  // `files=current`: each client is counted from its own latest cost-file checkpoint (see costFilePeriods) instead of one shared range.
+  // `clientId`: only that client (used to open one of its earlier files, together with from/to).
   app.get('/owner/api/usage', async (req, res) => {
     const range = parseUsageRange(req.query.from, req.query.to);
     if ('error' in range) {
       res.status(400).json({ error: range.error });
       return;
     }
-    const query = new URLSearchParams();
-    if (range.fromMs !== null) query.set('from', new Date(range.fromMs).toISOString());
-    if (range.toMs !== null) query.set('to', new Date(range.toMs).toISOString());
+    const currentFileMode = String(req.query.files ?? '') === 'current';
+    const onlyClientId = String(req.query.clientId ?? '').trim();
     const prices = readUsagePrices();
-    const clients = ownerStorage.getClients().filter((client) => client.managementUrl && client.ownerAccessToken);
+    const clients = ownerStorage.getClients()
+      .filter((client) => client.managementUrl && client.ownerAccessToken)
+      .filter((client) => !onlyClientId || client.id === onlyClientId);
     const inputs: ClientUsageInput[] = await Promise.all(clients.map(async (client): Promise<ClientUsageInput> => {
+      const files = costFilePeriods(client.costCheckpoints);
       const base = {
         clientId: client.id,
         clientName: client.name,
         disabled: client.provisioningStatus === 'disabled',
         billed: client.whatsappProvider === 'META_CLOUD_API',
+        files,
       };
+      const query = new URLSearchParams();
+      const from = currentFileMode ? (files[files.length - 1].fromIso ?? null) : (range.fromMs === null ? null : new Date(range.fromMs).toISOString());
+      const to = currentFileMode ? null : (range.toMs === null ? null : new Date(range.toMs).toISOString());
+      if (from) query.set('from', from);
+      if (to) query.set('to', to);
       try {
         const result = await fetchClientAsOwner<{ usage?: MessageUsage }>(client, `/owner-api/message-usage?${query.toString()}`, { signal: AbortSignal.timeout(20_000) });
         if (!result.ok || !result.body?.usage) {
@@ -3241,10 +3251,29 @@ export function startAdminServer(storage: Storage): import('http').Server {
     }));
     res.json({
       generatedAt: new Date().toISOString(),
+      mode: currentFileMode ? 'currentFile' : 'range',
       from: range.fromMs === null ? null : new Date(range.fromMs).toISOString(),
       to: range.toMs === null ? null : new Date(range.toMs).toISOString(),
       ...buildCostReport(inputs, prices),
     });
+  });
+
+  // "Create a new file": closes the client's running cost count at this instant. The earlier file stays available (nothing is deleted);
+  // counting restarts from now. A second press within a minute is refused so a double click cannot create an empty file.
+  app.post('/owner/api/clients/:id/cost-file', (req, res) => {
+    const client = ownerStorage.getClient(String(req.params.id));
+    if (!client) {
+      res.status(404).json({ error: 'לקוחה לא נמצאה' });
+      return;
+    }
+    const files = costFilePeriods(client.costCheckpoints);
+    const lastMark = files[files.length - 1].fromIso;
+    if (lastMark && Date.now() - Date.parse(lastMark) < 60_000) {
+      res.status(409).json({ error: 'נוצר קובץ חדש לפני פחות מדקה', files });
+      return;
+    }
+    const updated = ownerStorage.addCostCheckpoint(client.id);
+    res.json({ ok: true, files: costFilePeriods(updated?.costCheckpoints) });
   });
 
   app.get('/owner/api/provisioning-status', (_req, res) => {
