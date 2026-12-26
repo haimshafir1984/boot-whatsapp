@@ -222,15 +222,29 @@ const MIGRATIONS: Array<{ id: string; sql: string }> = [
 
 ];
 
+/**
+ * A dropped PostgreSQL connection (server restart, network reset) emits 'error' on the idle or checked-out client.
+ * Without a listener Node treats it as an uncaught exception and the whole process dies. Log it; the next query reconnects.
+ */
+function guardPool(pool: Pool): Pool {
+  pool.on('error', (err) => console.error('[PG_POOL_ERROR]', err instanceof Error ? err.message : err));
+  return pool;
+}
+function guardClient<T extends { on?(event: 'error', listener: (err: Error) => void): unknown }>(client: T): T {
+  // (test doubles of a pooled client may have no event API)
+  if (typeof client.on === 'function') client.on('error', (err) => console.error('[PG_CLIENT_ERROR]', err instanceof Error ? err.message : err));
+  return client;
+}
+
 export async function createPostgresBackend(databaseUrl: string): Promise<StorageBackend> {
-  const pool = new Pool({ connectionString: databaseUrl });
+  const pool = guardPool(new Pool({ connectionString: databaseUrl }));
   const backend = new PostgresStorageBackend(pool);
   await backend.initialize();
   return backend;
 }
 
 export async function migrateDatabase(databaseUrl: string): Promise<void> {
-  const pool = new Pool({ connectionString: databaseUrl });
+  const pool = guardPool(new Pool({ connectionString: databaseUrl }));
   try {
     await applyMigrations(pool);
   } finally {
@@ -834,7 +848,7 @@ async function applyMigrations(pool: Pool): Promise<void> {
     // finish on one dedicated connection. pool.query('begin') then
     // pool.query(sql) can land on different pooled connections, leaving the
     // BEGIN open on an idle connection and every statement autocommitting.
-    const client = await pool.connect();
+    const client = guardClient(await pool.connect());
     try {
       await client.query('begin');
       await client.query(migration.sql);
@@ -916,7 +930,7 @@ async function readRuntimeSnapshot(connection: Pool | PoolClient): Promise<Stora
 }
 
 async function loadRuntimeSnapshot(pool: Pool): Promise<StorageData | null> {
-  const client = await pool.connect();
+  const client = guardClient(await pool.connect());
   try {
     await client.query('begin transaction isolation level repeatable read');
     const snapshot = await readRuntimeSnapshot(client);
@@ -936,7 +950,7 @@ export async function replaceStorageSnapshot(
   options: { force?: boolean } = {},
 ): Promise<'imported' | 'unchanged'> {
   const sanitizedData = sanitizeJsonForPostgres(data) as StorageData;
-  const pool = new Pool({ connectionString: databaseUrl });
+  const pool = guardPool(new Pool({ connectionString: databaseUrl }));
   try {
     await applyMigrations(pool);
     const current = await loadRuntimeSnapshot(pool);
@@ -954,7 +968,7 @@ export async function replaceStorageSnapshot(
 }
 
 export async function loadStorageSnapshot(databaseUrl: string): Promise<StorageData | null> {
-  const pool = new Pool({ connectionString: databaseUrl });
+  const pool = guardPool(new Pool({ connectionString: databaseUrl }));
   try {
     await applyMigrations(pool);
     return await loadRuntimeSnapshot(pool);
@@ -968,7 +982,7 @@ async function writeSnapshot(pool: Pool, data: StorageData): Promise<void> {
   // One dedicated connection carries BEGIN..COMMIT and every statement between
   // them. pool.query() per statement can spread the transaction across several
   // pooled connections, so BEGIN/COMMIT/ROLLBACK would each hit a different one.
-  const client = await pool.connect();
+  const client = guardClient(await pool.connect());
   try {
     await client.query('begin');
     await client.query(
@@ -1027,7 +1041,7 @@ export async function writeSnapshotDelta(pool: Pool, previous: StorageData | nul
   // One dedicated connection for the whole delta. pool.query('begin') then
   // pool.query(...) can land on different pooled connections, leaving a
   // connection stuck `idle in transaction` holding row locks forever.
-  const client = await pool.connect();
+  const client = guardClient(await pool.connect());
   try {
     await client.query('begin');
 

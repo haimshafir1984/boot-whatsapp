@@ -5523,6 +5523,7 @@ export function startAdminServer(storage: Storage): import('http').Server {
   app.get('/api/campaigns/:id/checkpoint', requireWritableClient, async (req, res) => {
     if (!config.DATABASE_URL) { res.status(404).json({ error: 'No PostgreSQL checkpoint is configured for this client.' }); return; }
     const pool = new Pool({ connectionString: config.DATABASE_URL });
+    pool.on('error', (err) => console.error('[PG_POOL_ERROR]', err.message));
     try {
       const result = await pool.query<{ data: { campaigns?: Campaign[] } }>('select data from app_state where key = $1', ['storage']);
       const campaign = result.rows[0]?.data?.campaigns?.find((item) => item.id === req.params.id) ?? null;

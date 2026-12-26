@@ -28,6 +28,8 @@
     "test:baileys-status-ack-patch": "npm run build && node scripts/test-baileys-status-ack-patch.js",
     "test:outbox-id-uniqueness": "npm run build && node scripts/test-outbox-id-uniqueness.js",
     "test:baileys-reconnect": "npm run build && node scripts/test-baileys-reconnect.js",
+    "test:outbox-fast-pg": "npm run build && node scripts/test-outbox-fast-pg-suite.js --repeat 3",
+    "test:outbox-index": "npm run build && node scripts/test-outbox-index-differential.js",
     "test:snapshot-fast-path": "npm run build && node scripts/test-snapshot-fast-path.js",
     "test:outbox-ordering": "npm run build && node scripts/test-outbox-ordering.js",
     "test:migration-safety": "npm run build && node scripts/test-migration-safety.js",

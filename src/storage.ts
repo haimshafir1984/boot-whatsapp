@@ -3,6 +3,7 @@
  * JSON-file persistence for saved contacts, admin settings, and campaigns.
  */
 
+import { OutboxIndex } from './outboxIndex';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
@@ -1091,14 +1092,20 @@ export class Storage {
     await this.backend?.close();
   }
 
+  /** In-memory accelerators over the outbox array (see outboxIndex.ts): lookups no longer scan the whole history. */
+  private readonly outboxIndex = new OutboxIndex(() => this.data.outboxMessages, isOutboxTerminal);
+  private findOutboxRow(id: string): OutboxMessage | undefined {
+    return this.outboxIndex.byId(id);
+  }
+
   getOutboxMessage(id: string): OutboxMessage | null {
-    const message = this.data.outboxMessages.find((item) => item.id === id);
+    const message = this.findOutboxRow(id);
     return message ? this.copyOutboxMessage(message) : null;
   }
 
   enqueueOutboxMessage(input: Omit<OutboxMessage, 'id' | 'status' | 'attempts' | 'createdAt' | 'updatedAt'>): OutboxMessage {
     const existing = input.idempotencyKey
-      ? this.data.outboxMessages.find((item) => item.idempotencyKey === input.idempotencyKey)
+      ? this.outboxIndex.byIdempotencyKey(input.idempotencyKey)
       : undefined;
     if (existing) return this.copyOutboxMessage(existing);
 
@@ -1161,9 +1168,10 @@ export class Storage {
   }
 
   markOutboxProcessing(id: string): void {
-    const message = this.data.outboxMessages.find((item) => item.id === id);
+    const message = this.findOutboxRow(id);
     if (!message) return;
     message.status = 'processing';
+    this.outboxIndex.markOpen(message);
     this.claimedInThisProcess.add(id);
     message.attempts += 1;
     // One attempt = one claim = at most one provider POST. Persisted with this same write, i.e. before the send.
@@ -1181,7 +1189,7 @@ export class Storage {
 
   hasOutstandingOutboxForRecipient(to: string): boolean {
     const recipient = normalizeOutboxRecipient(to);
-    return this.data.outboxMessages.some(item => !isOutboxTerminal(item.status) && normalizeOutboxRecipient(item.to) === recipient);
+    return this.outboxIndex.openRows().some((item) => normalizeOutboxRecipient(item.to) === recipient);
   }
 
   cancelOutboxForRecipient(to: string): number {
@@ -1200,7 +1208,7 @@ export class Storage {
   }
 
   markOutboxSent(id: string, providerMessageId?: string): void {
-    const message = this.data.outboxMessages.find((item) => item.id === id);
+    const message = this.findOutboxRow(id);
     if (!message) return;
     this.claimedInThisProcess.delete(id);
     this.closeCurrentAttempt(message, 'accepted', { providerMessageId });
@@ -1213,6 +1221,7 @@ export class Storage {
     }
     message.status = 'sent';
     message.providerMessageId = providerMessageId;
+    this.outboxIndex.noteMessage(message);
     message.nextAttemptAt = undefined;
     message.processingStartedAt = undefined;
     message.lastError = undefined;
@@ -1231,13 +1240,13 @@ export class Storage {
     if (!record) return;
     record.status = status;
     record.endedAt = new Date().toISOString();
-    if (detail.providerMessageId) record.providerMessageId = detail.providerMessageId;
+    if (detail.providerMessageId) { record.providerMessageId = detail.providerMessageId; this.outboxIndex.noteMessage(message); }
     if (detail.error !== undefined) record.error = (detail.error instanceof Error ? detail.error.message : String(detail.error)).slice(0, 300);
   }
 
   /** attemptId of the current attempt of an outbox message (cheap; used to tag the provider call). */
   getOutboxAttemptId(id: string): string | undefined {
-    return this.data.outboxMessages.find((item) => item.id === id)?.attemptId;
+    return this.findOutboxRow(id)?.attemptId;
   }
 
   /**
@@ -1254,7 +1263,7 @@ export class Storage {
       }
     }
     const id = this.outboxAttemptIndex.get(attemptId);
-    const message = id ? this.data.outboxMessages.find((item) => item.id === id) : undefined;
+    const message = id ? this.findOutboxRow(id) : undefined;
     const attempt = message?.attemptLog?.find((entry) => entry.attemptId === attemptId);
     return message && attempt ? { message, attempt } : null;
   }
@@ -1282,9 +1291,13 @@ export class Storage {
       if (!found) return { result: 'foreign' };
       message = found.message; attempt = found.attempt;
     } else {
-      for (const item of this.data.outboxMessages) {
-        const byAttempt = item.attemptLog?.find((entry) => entry.providerMessageId === wamid || entry.providerMessageIds?.includes(wamid));
-        if (item.providerMessageId === wamid || byAttempt) { message = item; attempt = byAttempt; break; }
+      // Index lookup instead of a scan of the whole outbox per status webhook (on the shared number every client sees every status).
+      // Same answer as the scan: the first row, in array order, that carries the id itself or on one of its attempts.
+      const item = this.outboxIndex.byWamid(wamid, (row) => row.providerMessageId === wamid
+        || Boolean(row.attemptLog?.some((entry) => entry.providerMessageId === wamid || entry.providerMessageIds?.includes(wamid))));
+      if (item) {
+        message = item;
+        attempt = item.attemptLog?.find((entry) => entry.providerMessageId === wamid || entry.providerMessageIds?.includes(wamid));
       }
       if (!message) {
         this.bufferUnmatchedStatus({ ...input, wamid });
@@ -1296,8 +1309,8 @@ export class Storage {
 
     let changed = false;
     if (attempt) {
-      if (!attempt.providerMessageId) { attempt.providerMessageId = wamid; changed = true; }
-      else if (attempt.providerMessageId !== wamid && !(attempt.providerMessageIds ?? []).includes(wamid)) { (attempt.providerMessageIds ??= []).push(wamid); changed = true; }
+      if (!attempt.providerMessageId) { attempt.providerMessageId = wamid; changed = true; this.outboxIndex.noteMessage(message); }
+      else if (attempt.providerMessageId !== wamid && !(attempt.providerMessageIds ?? []).includes(wamid)) { (attempt.providerMessageIds ??= []).push(wamid); changed = true; this.outboxIndex.noteMessage(message); }
       if (!attempt.deliveryStatus || STATUS_RANK[input.status] > STATUS_RANK[attempt.deliveryStatus]) { attempt.deliveryStatus = input.status; changed = true; }
     }
     if (!message.deliveryStatus || STATUS_RANK[input.status] > STATUS_RANK[message.deliveryStatus]
@@ -1340,7 +1353,7 @@ export class Storage {
     if (message.status === 'uncertain' || message.status === 'retry' || message.status === 'queued') {
       attempt.status = 'accepted'; attempt.endedAt = attempt.endedAt ?? now; attempt.providerMessageId = attempt.providerMessageId ?? wamid;
       this.claimedInThisProcess.delete(message.id);
-      message.status = 'sent'; message.providerMessageId = wamid; message.nextAttemptAt = undefined;
+      message.status = 'sent'; message.providerMessageId = wamid; this.outboxIndex.noteMessage(message); message.nextAttemptAt = undefined;
       message.processingStartedAt = undefined; message.lastError = undefined; message.updatedAt = now;
       if (message.recovery) message.recovery.lastDecision = 'delivery_evidence';
       this.emitOutboxTransition({ type: 'sent_after_recovery', id: message.id });
@@ -1369,7 +1382,7 @@ export class Storage {
     const now = new Date().toISOString();
     attempt.status = 'accepted'; attempt.endedAt = attempt.endedAt ?? now;
     this.claimedInThisProcess.delete(message.id);
-    message.status = 'sent'; message.providerMessageId = attempt.providerMessageId ?? message.providerMessageId; message.nextAttemptAt = undefined;
+    message.status = 'sent'; message.providerMessageId = attempt.providerMessageId ?? message.providerMessageId; this.outboxIndex.noteMessage(message); message.nextAttemptAt = undefined;
     message.processingStartedAt = undefined; message.lastError = undefined; message.updatedAt = now;
     if (message.recovery) message.recovery.lastDecision = 'delivery_evidence_during_send';
     this.persist(['outboxMessages'], { outboxMessages: message.id });
@@ -1387,6 +1400,7 @@ export class Storage {
     recovery.lastDecision = reason;
     if (possiblyDelivered < recoveryPostBudget()) {
       message.status = 'retry';
+      this.outboxIndex.markOpen(message);
       message.nextAttemptAt = undefined;
       recovery.retriesGranted += 1;
       // Only a silent window leaves a genuine chance that BOTH copies arrive; a proven failure does not.
@@ -1521,14 +1535,14 @@ export class Storage {
 
   /** Continuation of the flow unit a message belongs to, if any. */
   getUnitContinuation(id: string): OutboxContinuation | null {
-    const message = this.data.outboxMessages.find((item) => item.id === id);
+    const message = this.findOutboxRow(id);
     const owner = message ? this.continuationOwner(message) : undefined;
     return owner?.continuation ? { ...owner.continuation, descriptor: { ...owner.continuation.descriptor } } : null;
   }
 
   /** Atomically takes ownership of the unit's continuation: returns it once, then never again (until reset). */
   claimContinuation(id: string): OutboxContinuation | null {
-    const message = this.data.outboxMessages.find((item) => item.id === id);
+    const message = this.findOutboxRow(id);
     const owner = message ? this.continuationOwner(message) : undefined;
     if (!owner?.continuation || owner.continuation.state !== 'pending') return null;
     owner.continuation.state = 'running';
@@ -1538,7 +1552,7 @@ export class Storage {
   }
 
   finishContinuation(id: string, state: 'done' | 'skipped'): void {
-    const message = this.data.outboxMessages.find((item) => item.id === id);
+    const message = this.findOutboxRow(id);
     const owner = message ? this.continuationOwner(message) : undefined;
     if (!owner?.continuation) return;
     owner.continuation.state = state;
@@ -1635,12 +1649,13 @@ export class Storage {
   /** Provider acceptance is unknown. Never retried automatically; see OutboxMessageStatus. */
   /** Returns true when delivery evidence that arrived during the send settled the message as `sent` (it is then NOT uncertain). */
   markOutboxUncertain(id: string, error: unknown): boolean {
-    const message = this.data.outboxMessages.find((item) => item.id === id);
+    const message = this.findOutboxRow(id);
     if (!message) return false;
     if (this.settleSentByDeliveryEvidence(message)) return true;
     this.claimedInThisProcess.delete(id);
     this.closeCurrentAttempt(message, 'uncertain', { error });
     message.status = 'uncertain';
+    this.outboxIndex.markOpen(message);
     // The window belongs to the attempt and is created once: a restart that re-detects the same uncertain
     // attempt must not restart (or extend) the wait, and must not reset the retry count.
     if (!message.recovery || message.recovery.attemptId !== message.attemptId) {
@@ -1679,12 +1694,13 @@ export class Storage {
 
   /** Operator/webhook decision for an uncertain message. Returns false if it is not uncertain. */
   resolveOutboxUncertain(id: string, resolution: 'sent' | 'not_sent', providerMessageId?: string): boolean {
-    const message = this.data.outboxMessages.find((item) => item.id === id);
+    const message = this.findOutboxRow(id);
     if (!message || message.status !== 'uncertain') return false;
     if (resolution === 'sent') {
       this.markOutboxSent(id, providerMessageId);
     } else {
       message.status = 'retry';
+      this.outboxIndex.markOpen(message);
       message.nextAttemptAt = undefined;
       message.updatedAt = new Date().toISOString();
       this.persist(['outboxMessages'], { outboxMessages: message.id });
@@ -1726,12 +1742,13 @@ export class Storage {
   }
 
   markOutboxRetry(id: string, error: unknown, nextAttemptAt?: string): void {
-    const message = this.data.outboxMessages.find((item) => item.id === id);
+    const message = this.findOutboxRow(id);
     if (!message) return;
     if (this.settleSentByDeliveryEvidence(message)) return;   // the provider already confirmed a copy: no further POST
     this.claimedInThisProcess.delete(id);
     this.closeCurrentAttempt(message, 'rejected', { error });
     message.status = 'retry';
+    this.outboxIndex.markOpen(message);
     message.lastError = error instanceof Error ? error.message : String(error);
     message.nextAttemptAt = nextAttemptAt;
     message.processingStartedAt = undefined;
@@ -1742,7 +1759,7 @@ export class Storage {
 
   /** Terminal, non-blocking, not success: the message that went through recovery could not be confirmed within its budget. */
   markOutboxRecoverableFailed(id: string, error: unknown): void {
-    const message = this.data.outboxMessages.find((item) => item.id === id);
+    const message = this.findOutboxRow(id);
     if (!message) return;
     this.claimedInThisProcess.delete(id);
     this.closeCurrentAttempt(message, 'rejected', { error });
@@ -1761,7 +1778,7 @@ export class Storage {
    * sent right now or its continuation is already running - the caller then keeps the hold and waits.
    */
   supersedeRecoveryOutbox(id: string, reason: string): boolean {
-    const message = this.data.outboxMessages.find((item) => item.id === id);
+    const message = this.findOutboxRow(id);
     if (!message) return true;   // nothing left to wait for
     const owner = this.continuationOwner(message);
     if (owner?.continuation?.state === 'running') return false;
@@ -1772,7 +1789,7 @@ export class Storage {
   }
 
   markOutboxFailed(id: string, error: unknown): void {
-    const message = this.data.outboxMessages.find((item) => item.id === id);
+    const message = this.findOutboxRow(id);
     if (!message) return;
     this.claimedInThisProcess.delete(id);
     this.closeCurrentAttempt(message, 'rejected', { error });
@@ -1803,11 +1820,10 @@ export class Storage {
   /** Oldest outstanding message per recipient, oldest first. Later messages of a recipient never overtake it. */
   private getOutboxHeads(): OutboxMessage[] {
     const firstOutstandingByRecipient = new Map<string, OutboxMessage>();
-    const ordered = this.data.outboxMessages
-      .slice()
-      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    // Filter terminal rows BEFORE sorting: the history is huge, the open rows are few. Same stable sort on the same relative order.
+    // Only the open rows (tens), already in array order; the stable sort then gives exactly what sorting the whole history did.
+    const ordered = this.outboxIndex.openRows().sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     for (const message of ordered) {
-      if (isOutboxTerminal(message.status)) continue;
       const recipient = normalizeOutboxRecipient(message.to);
       if (!firstOutstandingByRecipient.has(recipient)) {
         firstOutstandingByRecipient.set(recipient, message);
@@ -1837,14 +1853,15 @@ export class Storage {
   }
 
   claimOutboxMessage(id: string, now = new Date(), _processingStaleMs = 2 * 60 * 1000): OutboxMessage | null {
-    const messageIndex = this.data.outboxMessages.findIndex((item) => item.id === id);
-    const message = messageIndex >= 0 ? this.data.outboxMessages[messageIndex] : undefined;
+    const message = this.findOutboxRow(id);
     if (!message || !this.isOutboxClaimable(message, now.getTime())) return null;
     const recipient = normalizeOutboxRecipient(message.to);
-    const hasEarlierOutstanding = this.data.outboxMessages.slice(0, messageIndex).some((earlier) =>
-      normalizeOutboxRecipient(earlier.to) === recipient
-      && !isOutboxTerminal(earlier.status));
-    if (hasEarlierOutstanding) return null;
+    const position = this.outboxIndex.positionOf(message) ?? 0;
+    // An earlier (in array order) row of the same recipient that is still open blocks this one. Only open rows can, so only they are looked at.
+    for (const earlier of this.outboxIndex.openRows()) {
+      if ((this.outboxIndex.positionOf(earlier) ?? 0) >= position) break;
+      if (normalizeOutboxRecipient(earlier.to) === recipient) return null;
+    }
     this.markOutboxProcessing(id);
     return this.copyOutboxMessage(message);
   }
@@ -1879,8 +1896,8 @@ export class Storage {
     const id = String(providerMessageId || '').trim();
     if (!id) return null;
     // Every provider id a message ever received counts (a retry after an unknown outcome can leave the earlier attempt's id behind).
-    const message = this.data.outboxMessages.find((item) => item.providerMessageId === id
-      || item.attemptLog?.some((entry) => entry.providerMessageId === id || entry.providerMessageIds?.includes(id)));
+    const message = this.outboxIndex.byWamid(id, (item) => item.providerMessageId === id
+      || Boolean(item.attemptLog?.some((entry) => entry.providerMessageId === id || entry.providerMessageIds?.includes(id))));
     if (!message) return null;
     // Never let a late 'sent' clobber a terminal 'delivered'/'read'/'failed' already recorded.
     const rank = { sent: 1, delivered: 2, read: 3, failed: 3 } as const;
