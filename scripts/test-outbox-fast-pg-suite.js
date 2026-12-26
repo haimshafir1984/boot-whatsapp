@@ -19,7 +19,7 @@ const neutralized = makeVariant(root, 'neutralized', { neutralize: true });
 function run(label, dist, extraEnv) {
   const started = Date.now();
   const res = spawnSync(process.execPath, [path.join(__dirname, 'test-outbox-fast-pg-failure-restart.js')], {
-    env: { ...process.env, NODE_PATH: path.join(root, 'node_modules'), FASTPG_DIST: dist, FASTPG_REQUIRE_COUNTER: '1', ...extraEnv }, encoding: 'utf8', timeout: 600000,
+    env: { ...process.env, NODE_PATH: path.join(root, 'node_modules'), FASTPG_DIST: dist, FASTPG_REQUIRE_COUNTER: '1', FASTPG_STRICT_UNCAUGHT: '1', ...extraEnv }, encoding: 'utf8', timeout: 600000,
   });
   const out = `${res.stdout || ''}${res.stderr || ''}`;
   const lines = out.split('\n');

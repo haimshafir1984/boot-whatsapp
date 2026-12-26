@@ -1856,10 +1856,8 @@ export class Storage {
     const message = this.findOutboxRow(id);
     if (!message || !this.isOutboxClaimable(message, now.getTime())) return null;
     const recipient = normalizeOutboxRecipient(message.to);
-    const position = this.outboxIndex.positionOf(message) ?? 0;
     // An earlier (in array order) row of the same recipient that is still open blocks this one. Only open rows can, so only they are looked at.
-    for (const earlier of this.outboxIndex.openRows()) {
-      if ((this.outboxIndex.positionOf(earlier) ?? 0) >= position) break;
+    for (const earlier of this.outboxIndex.openRowsBefore(message)) {
       if (normalizeOutboxRecipient(earlier.to) === recipient) return null;
     }
     this.markOutboxProcessing(id);

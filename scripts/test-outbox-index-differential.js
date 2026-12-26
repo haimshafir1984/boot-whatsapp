@@ -1,7 +1,7 @@
 'use strict';
 /**
  * Differential test for the outbox index (src/outboxIndex.ts). The SAME random operations are run on
- *   A = the ORIGINAL code (git HEAD built into a temp folder: scripts/lib/build-original-dist.sh, or ORIG_DIST=<path to its dist>)
+ *   A = the ORIGINAL code (built from commit bbe339d by `sh scripts/lib/build-original-dist.sh`, or ORIG_DIST=<path to its dist>)
  *   B = the current code (dist/)
  * and every result is compared (ids mapped by creation order): claims, pending queue, status webhooks, delivery records, lookups, retries,
  * uncertain/resolve, cancel, idempotent enqueue - including ties in createdAt, duplicate provider ids, unknown ids, rows that change state
@@ -18,7 +18,8 @@ const argv = process.argv.slice(2);
 const arg = (name, fallback) => { const i = argv.indexOf(`--${name}`); return i >= 0 ? Number(argv[i + 1]) : fallback; };
 const SEEDS = arg('seeds', 30); const OPS = arg('ops', 1500); const BREAK = argv.includes('--break');
 const ORIG = process.env.ORIG_DIST || path.join(os.tmpdir(), 'fastpg-orig-src', 'dist');
-if (!fs.existsSync(path.join(ORIG, 'storage.js'))) { console.error(`Original build not found at ${ORIG}. Build git HEAD there first (see header).`); process.exit(1); }
+if (!fs.existsSync(path.join(ORIG, 'storage.js'))) { console.error(`Original build not found at ${ORIG}. Run: sh scripts/lib/build-original-dist.sh`); process.exit(1); }
+if (fs.existsSync(path.join(ORIG, 'outboxIndex.js'))) { console.error(`${ORIG} already contains outboxIndex.js: it is not the original code (rebuild with scripts/lib/build-original-dist.sh).`); process.exit(1); }
 
 // A controllable clock (both implementations see the same time).
 let fakeNow = Date.parse('2026-12-26T10:00:00.000Z');
@@ -31,6 +32,7 @@ global.Date = FakeDate;
 
 const A = require(path.join(ORIG, 'storage'));
 const B = require(path.join(__dirname, '..', 'dist', 'storage'));
+if (argv.includes('--break-last')) { const { OutboxIndex } = require(path.join(__dirname, '..', 'dist', 'outboxIndex')); OutboxIndex.prototype.byId = function (id) { const rows = this.getRows(); for (let i = rows.length - 1; i >= 0; i -= 1) if (rows[i].id === id) return rows[i]; return undefined; }; }
 if (BREAK) { const { OutboxIndex } = require(path.join(__dirname, '..', 'dist', 'outboxIndex')); OutboxIndex.prototype.markOpen = () => {}; }
 
 function makeRng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -62,6 +64,13 @@ function runSeed(seed) {
       attemptLog: wamid && rng() < 0.5 ? [{ attemptId: `att${i}`, startedAt: new Date(t).toISOString(), status: 'accepted', providerMessageId: wamid }] : undefined,
     });
     idsA.push(`seed${i}`); idsB.push(`seed${i}`);
+  }
+  // rows that share an id (possible in an old store): the first one in array order must win, exactly as Array.find did
+  for (let d = 0; d < 4; d += 1) {
+    const src = seedRows[10 + d * 40];
+    t += 1000;
+    seedRows.push({ ...src, status: pick(['queued', 'sent', 'retry']), createdAt: new Date(t).toISOString(), updatedAt: new Date(t).toISOString(), providerMessageId: undefined, idempotencyKey: undefined, attemptLog: undefined });
+    idsA.push(src.id); idsB.push(src.id);
   }
   const a = makeStore(A, seedRows); const b = makeStore(B, seedRows);
   const toToken = (obj, ids) => {
@@ -105,6 +114,13 @@ function runSeed(seed) {
     else if (r < 0.90) both('getOutboxMessage', (s, ids) => s.getOutboxMessage(ids[i] ?? 'missing-id'));
     else if (r < 0.93) { const to = pick(fmts)(pick(people)); both('hasOutstanding', (s) => s.hasOutstandingOutboxForRecipient(to)); }
     else if (r < 0.96) { const to = pick(fmts)(pick(people)); both('cancelForRecipient', (s) => s.cancelOutboxForRecipient(to)); }
+    else if (r < 0.975) { const kind = pick(['advance', 'orphans', 'supersede', 'tagged', 'replace']);
+      if (kind === 'advance') both('advanceUncertainRecovery', (s) => s.advanceUncertainRecovery(new Date(fakeNow + 3_600_000)));
+      else if (kind === 'orphans') both('recoverOrphaned', (s) => s.recoverOrphanedOutboxProcessing().map((m) => m.id));
+      else if (kind === 'supersede') both('supersede', (s, ids) => [s.supersedeRecoveryOutbox(ids[i] ?? 'missing-id', 'r'), s.getOutboxMessage(ids[i] ?? 'missing-id')]);
+      else if (kind === 'tagged') { const w = wamids(); both('taggedStatus', (s, ids) => { const att = s.getOutboxAttemptId(ids[i] ?? 'missing-id'); const x = s.applyMetaStatus({ wamid: w, status: 'delivered', attemptId: att }, {}); return { result: x.result, id: x.message?.id }; }); }
+      else { a.data.outboxMessages = a.data.outboxMessages.slice(); b.data.outboxMessages = b.data.outboxMessages.slice(); } // the array object is replaced (index must notice)
+    }
     else both('getOutboxAttemptId', (s, ids) => (s.getOutboxAttemptId(ids[i] ?? 'missing-id') ? 'has' : 'none'));
   }
   assert.equal(b.data.outboxMessages.length, a.data.outboxMessages.length, `seed ${seed}: row counts differ`);

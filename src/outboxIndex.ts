@@ -8,11 +8,13 @@ import type { OutboxMessage } from './storage';
  *   - the "open" (non-terminal) rows, in array order (what filtering the array returned).
  *
  * The index never owns data. It revalidates against the array it indexed (same array object, rows only ever appended: new rows at the tail
- * are indexed incrementally; a replaced or shortened array rebuilds everything) and rebuilds completely every SAFETY_REBUILD_MS, so a row that
+ * are indexed incrementally; a replaced or shortened array rebuilds everything) and rebuilds completely every SAFETY_REBUILD_MS (5 minutes), so a row that
  * changed through a path that did not tell the index (a status set directly, a provider id assigned elsewhere) is never wrong for longer than
  * that. The write paths that matter tell the index immediately (markOpen / noteMessage).
+ *
+ * Kill switch: OUTBOX_INDEX=0 in the environment (restart/Deploy of that client) makes every method answer with the original linear scan, with no index state.
  */
-export const OUTBOX_INDEX_SAFETY_REBUILD_MS = 30_000;
+export const OUTBOX_INDEX_SAFETY_REBUILD_MS = 300_000;
 
 export class OutboxIndex {
   private source: OutboxMessage[] | null = null;
@@ -25,12 +27,20 @@ export class OutboxIndex {
   private wamidOwner = new Map<string, OutboxMessage>();
   /** Test hook: how many full rebuilds happened. */
   rebuilds = 0;
+  /** OUTBOX_INDEX=0: behave exactly like the original scans. */
+  private readonly disabled = process.env.OUTBOX_INDEX === '0';
+  private static announced = false;
 
   constructor(
     private readonly getRows: () => OutboxMessage[],
     private readonly isTerminal: (status: OutboxMessage['status']) => boolean,
     private readonly now: () => number = Date.now,
-  ) {}
+  ) {
+    if (!OutboxIndex.announced && process.env.NODE_ENV !== 'test') {
+      OutboxIndex.announced = true;
+      console.log(`[OUTBOX_INDEX] mode=${this.disabled ? 'off (original scans, OUTBOX_INDEX=0)' : 'on'}`);
+    }
+  }
 
   private indexRow(row: OutboxMessage, pos: number): void {
     this.position.set(row, pos);
@@ -73,6 +83,7 @@ export class OutboxIndex {
 
   /** The first row with this id (what rows.find(r => r.id === id) returned). */
   byId(id: string): OutboxMessage | undefined {
+    if (this.disabled) return this.getRows().find((row) => row.id === id);
     let rows = this.sync();
     let pos = this.idPos.get(id);
     if (pos !== undefined && rows[pos]?.id !== id) { this.rebuild(rows); rows = this.source as OutboxMessage[]; pos = this.idPos.get(id); }
@@ -81,6 +92,7 @@ export class OutboxIndex {
 
   /** The first row with this idempotency key. */
   byIdempotencyKey(key: string): OutboxMessage | undefined {
+    if (this.disabled) return this.getRows().find((row) => row.idempotencyKey === key);
     let rows = this.sync();
     let pos = this.idemPos.get(key);
     if (pos !== undefined && rows[pos]?.idempotencyKey !== key) { this.rebuild(rows); rows = this.source as OutboxMessage[]; pos = this.idemPos.get(key); }
@@ -89,6 +101,7 @@ export class OutboxIndex {
 
   /** The first row that carries this provider message id as its own or on any attempt (what the old linear scans found). */
   byWamid(wamid: string, matches: (row: OutboxMessage) => boolean): OutboxMessage | undefined {
+    if (this.disabled) return this.getRows().find(matches);
     this.sync();
     const hit = this.wamidOwner.get(wamid);
     if (!hit) return undefined;
@@ -100,12 +113,14 @@ export class OutboxIndex {
 
   /** Position of a row in the array. */
   positionOf(row: OutboxMessage): number | undefined {
+    if (this.disabled) return this.getRows().indexOf(row);
     this.sync();
     return this.position.get(row);
   }
 
   /** The non-terminal rows, in array order. Terminal rows found in the set are dropped from it. */
   openRows(): OutboxMessage[] {
+    if (this.disabled) return this.getRows().filter((row) => !this.isTerminal(row.status));
     this.sync();
     const result: OutboxMessage[] = [];
     for (const row of this.open) {
@@ -116,14 +131,28 @@ export class OutboxIndex {
     return result;
   }
 
+  /** The non-terminal rows that come BEFORE `row` in array order (what blocks it in the per-recipient FIFO). */
+  openRowsBefore(row: OutboxMessage): OutboxMessage[] {
+    if (this.disabled) {
+      const rows = this.getRows();
+      const before: OutboxMessage[] = [];
+      for (let i = 0; i < rows.length && rows[i] !== row; i += 1) if (!this.isTerminal(rows[i].status)) before.push(rows[i]);
+      return before;
+    }
+    const position = this.positionOf(row) ?? 0;
+    return this.openRows().filter((open) => (this.position.get(open) ?? 0) < position);
+  }
+
   /** A row became (or may have become) non-terminal. */
   markOpen(row: OutboxMessage): void {
+    if (this.disabled) return;
     this.sync();
     if (this.position.has(row)) this.open.add(row);
   }
 
   /** A row's provider message ids may have changed. */
   noteMessage(row: OutboxMessage): void {
+    if (this.disabled) return;
     this.sync();
     if (this.position.has(row)) this.indexWamids(row);
   }
